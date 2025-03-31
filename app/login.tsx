@@ -6,11 +6,11 @@ import { useAuthStore } from '@/store/auth';
 export default function Login() {
   const router = useRouter();
   const { login, isLoading, error } = useAuthStore();
-  const [email, setEmail] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
 
   const handleLogin = async () => {
-    await login(email, password);
+    await login(phoneNumber, password);
     if (useAuthStore.getState().user) {
       router.replace('/(protected)/dashboard');
     }
@@ -24,11 +24,11 @@ export default function Login() {
       
       <TextInput
         style={styles.input}
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
+        placeholder="Phone Number"
+        value={phoneNumber}
+        onChangeText={setPhoneNumber}
         autoCapitalize="none"
-        keyboardType="email-address"
+        keyboardType="phone-pad" // Updated for phone input
       />
       
       <TextInput

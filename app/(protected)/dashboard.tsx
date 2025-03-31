@@ -6,7 +6,7 @@ export default function Dashboard() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.welcome}>Welcome, {user?.email}!</Text>
+      <Text style={styles.welcome}>Welcome, </Text>
       <Text style={styles.description}>
         This is your personal dashboard. You can view your activity and manage your account here.
       </Text>

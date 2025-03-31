@@ -10,7 +10,7 @@ export default function Profile() {
         source={{ uri: 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=400' }}
         style={styles.avatar}
       />
-      <Text style={styles.email}>{user?.email}</Text>
+      <Text style={styles.email}>{user?.phone_number}</Text>
       <View style={styles.infoContainer}>
         <Text style={styles.label}>Account Type</Text>
         <Text style={styles.value}>Standard</Text>
