@@ -1,22 +1,27 @@
+import { useEffect } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/auth';
 
 export default function Home() {
+  const router = useRouter();
   const user = useAuthStore((state) => state.user);
+
+  useEffect(() => {
+    if (user) {
+      router.replace('/(protected)/dashboard');
+    }
+  }, [user, router]);
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Welcome to Our App</Text>
       <Text style={styles.subtitle}>Your journey starts here</Text>
-      
-      <Link href={user ? "/(protected)" : "/login"} asChild>
-        <Pressable style={styles.button}>
-          <Text style={styles.buttonText}>
-            {user ? 'Go to Dashboard' : 'Login'}
-          </Text>
+      {!user && (
+        <Pressable style={styles.button} onPress={() => router.push('/login')}>
+          <Text style={styles.buttonText}>Login</Text>
         </Pressable>
-      </Link>
+      )}
     </View>
   );
 }

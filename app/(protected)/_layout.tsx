@@ -1,6 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
+import { Chrome as Home, User, Users, Settings, UserPlus } from 'lucide-react-native'; // <-- Added UserPlus import
 import { useAuthStore } from '@/store/auth';
-import { Chrome as Home, User, Settings } from 'lucide-react-native';
 
 export default function ProtectedLayout() {
   const user = useAuthStore((state) => state.user);
@@ -12,6 +12,7 @@ export default function ProtectedLayout() {
   return (
     <Tabs
       screenOptions={{
+        headerShown : false,
         tabBarActiveTintColor: '#007AFF',
         tabBarInactiveTintColor: '#999',
         tabBarStyle: {
@@ -29,15 +30,23 @@ export default function ProtectedLayout() {
       <Tabs.Screen
         name="dashboard"
         options={{
+          headerShown:true,
           title: 'Dashboard',
           tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="members"
         options={{
-          title: 'Profile',
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
+          title: 'Members',
+          tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="add-membership"
+        options={{
+          title: 'Add Membership',
+          tabBarIcon: ({ color, size }) => <UserPlus size={size} color={color} />, // <-- Updated icon
         }}
       />
       <Tabs.Screen

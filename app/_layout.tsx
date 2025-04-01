@@ -13,6 +13,8 @@ export default function RootLayout() {
         <Stack.Screen name="login" />
         <Stack.Screen name="(protected)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
+        <Stack.Screen name="profile/[id]" options={{ headerShown: true ,headerTitle:""}} />
+        <Stack.Screen name='account' options={ {headerShown :true,headerTitle:"Account"}}/>
       </Stack>
       <StatusBar style="auto" />
     </>

@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, Pressable, Switch } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter,Link } from 'expo-router';
 import { useAuthStore } from '@/store/auth';
 import { useState } from 'react';
 
@@ -37,6 +37,11 @@ export default function Settings() {
             trackColor={{ false: '#767577', true: '#81b0ff' }}
             thumbColor={darkMode ? '#007AFF' : '#f4f3f4'}
           />
+        </View>
+        <View>
+        <Link href={"../account"}>
+              <Text>Account</Text>
+          </Link>
         </View>
       </View>
 
