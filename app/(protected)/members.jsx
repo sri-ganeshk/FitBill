@@ -10,7 +10,7 @@ export default function Member() {
 
     async function getMembers() {
         try {
-            const res = await axios.get("https://qfjqngm7-3000.inc1.devtunnels.ms/view_all", {
+            const res = await axios.get("http://localhost:3000/view_all", {
                 headers: {
                     'Authorization': `Bearer ${user.token}`,
                 }

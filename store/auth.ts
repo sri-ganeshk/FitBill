@@ -22,7 +22,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   login: async (phone_number: string, password: string) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await fetch("https://qfjqngm7-3000.inc1.devtunnels.ms/login", {
+      const response = await fetch("http://localhost:3000/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
