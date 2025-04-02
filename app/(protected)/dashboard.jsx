@@ -7,6 +7,7 @@ import axios from 'axios';
 import { useAuthStore } from "@/store/auth";
 export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL
 
   const [stats, setStats] = useState({
     totalMembers: 0,
@@ -17,17 +18,17 @@ export default function DashboardScreen() {
   useEffect(() => {
     async function fetchStats() {
       try {
-        const revenueResponse = await axios.get('http://localhost:3000/revenue',{
+        const revenueResponse = await axios.get(`${apiUrl}/revenue`,{
           headers: {
             authorization : `Bearer ${user.token}`
           }
         });
-        const membersResponse = await axios.get('http://localhost:3000/total_active_count',{
+        const membersResponse = await axios.get(`${apiUrl}/total_active_count`,{
           headers: {
             authorization : `Bearer ${user.token}`
           }
         });
-        const expiringResponse = await axios.get('http://localhost:3000/expiring_memberships_count',{
+        const expiringResponse = await axios.get(`${apiUrl}/expiring_memberships_count`,{
           headers: {
             authorization : `Bearer ${user.token}`  
           }

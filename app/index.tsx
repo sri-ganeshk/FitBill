@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/auth';
@@ -6,12 +6,17 @@ import { useAuthStore } from '@/store/auth';
 export default function Home() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      router.replace('/(protected)/dashboard');
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (user && isMounted) {
+      router.replace('/dashboard');
     }
-  }, [user, router]);
+  }, [user, router, isMounted]);
 
   return (
     <View style={styles.container}>
@@ -25,6 +30,7 @@ export default function Home() {
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {

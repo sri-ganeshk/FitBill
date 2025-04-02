@@ -19,6 +19,7 @@ import { useAuthStore } from "@/store/auth";
 
 const MembershipScreen = () => {
   const user = useAuthStore((state) => state.user);
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL
   
   const [gymId, setGymId] = useState('');
   const [profile, setProfile] = useState(null);
@@ -78,7 +79,7 @@ const MembershipScreen = () => {
       return;
     }
     try {
-      const response = await fetch(`http://localhost:3000/get_profile?gym_id=${gymId}`, {
+      const response = await fetch(`${apiUrl}/get_profile?gym_id=${gymId}`, {
         headers: {
           authorization: `Bearer ${user.token}`,
         },
@@ -217,7 +218,7 @@ const MembershipScreen = () => {
         payload.payment_details = upiOrCardNumber;
       }
       
-      const response = await fetch('http://localhost:3000/membership', {
+      const response = await fetch(`${apiUrl}/membership`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

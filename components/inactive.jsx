@@ -10,11 +10,13 @@ export default function InactiveMembers() {
     const [members, setMembers] = useState([]);
     const [search, setSearch] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+    const apiUrl = process.env.EXPO_PUBLIC_API_URL
+
 
     async function getInactiveMembers() {
         setIsLoading(true);
         try {
-            const res = await axios.get("http://localhost:3000/view_all", {
+            const res = await axios.get(`${apiUrl}/view_all`, {
                 headers: {
                     'Authorization': `Bearer ${user.token}`,
                 }

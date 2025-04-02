@@ -12,6 +12,8 @@ export default function ExpiringMembers() {
     const [day, setDay] = useState("7");
     const [isLoading, setIsLoading] = useState(false);
     const [hasSearched, setHasSearched] = useState(false);
+    const apiUrl = process.env.EXPO_PUBLIC_API_URL
+
 
     // Helper function to format dates to dd/mm/yyyy
     const formatDate = (dateStr) => {
@@ -28,7 +30,7 @@ export default function ExpiringMembers() {
         }
         setIsLoading(true);
         try {
-            const res = await axios.get(`http://localhost:3000/expiring_memberships/${parsedDay}`, {
+            const res = await axios.get(`${apiUrl}/expiring_memberships/${parsedDay}`, {
                 headers: {
                     'Authorization': `Bearer ${user.token}`,
                 },
