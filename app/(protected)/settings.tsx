@@ -2,12 +2,11 @@ import { View, Text, StyleSheet, Pressable, Switch } from 'react-native';
 import { useRouter,Link } from 'expo-router';
 import { useAuthStore } from '@/store/auth';
 import { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Settings() {
   const router = useRouter();
   const logout = useAuthStore((state) => state.logout);
-  const [notifications, setNotifications] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -15,32 +14,19 @@ export default function Settings() {
   };
 
   return (
+    <SafeAreaView style={{ flex: 1 }}>
     <View style={styles.container}>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Preferences</Text>
-        
-        <View style={styles.setting}>
-          <Text style={styles.settingLabel}>Push Notifications</Text>
-          <Switch
-            value={notifications}
-            onValueChange={setNotifications}
-            trackColor={{ false: '#767577', true: '#81b0ff' }}
-            thumbColor={notifications ? '#007AFF' : '#f4f3f4'}
-          />
-        </View>
-        
-        <View style={styles.setting}>
-          <Text style={styles.settingLabel}>Dark Mode</Text>
-          <Switch
-            value={darkMode}
-            onValueChange={setDarkMode}
-            trackColor={{ false: '#767577', true: '#81b0ff' }}
-            thumbColor={darkMode ? '#007AFF' : '#f4f3f4'}
-          />
-        </View>
         <View>
         <Link href={"../account"}>
               <Text>Account</Text>
+          </Link>
+        </View>
+
+        <View>
+        <Link href={"../revenue"}>
+              <Text>Revenue</Text>
           </Link>
         </View>
       </View>
@@ -49,6 +35,7 @@ export default function Settings() {
         <Text style={styles.logoutText}>Logout</Text>
       </Pressable>
     </View>
+    </SafeAreaView>
   );
 }
 
