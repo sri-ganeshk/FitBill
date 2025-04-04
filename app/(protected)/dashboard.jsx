@@ -1,10 +1,11 @@
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Card, Text, Button, Surface } from 'react-native-paper';
 import { Link } from 'expo-router';
 import { Users, TrendingUp, CircleAlert as AlertCircle } from 'lucide-react-native';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuthStore } from "@/store/auth";
+
 export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
   const apiUrl = process.env.EXPO_PUBLIC_API_URL
@@ -15,8 +16,25 @@ export default function DashboardScreen() {
     revenueThisMonth: 0,
   });
   
+  const [loading, setLoading] = useState(true);
+  
+  // Function to format number to K, M, B format
+  const formatNumber = (num) => {
+    if (num >= 1000000000) {
+      return (num / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B';
+    }
+    if (num >= 1000000) {
+      return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+    }
+    if (num >= 1000) {
+      return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    }
+    return num;
+  };
+  
   useEffect(() => {
     async function fetchStats() {
+      setLoading(true);
       try {
         const revenueResponse = await axios.get(`${apiUrl}/revenue`,{
           headers: {
@@ -36,11 +54,13 @@ export default function DashboardScreen() {
         
         setStats({
           totalMembers: membersResponse.data.total_active_count,
-          expiringCount: expiringResponse.data.count, // Replace with actual API data when available
+          expiringCount: expiringResponse.data.count,
           revenueThisMonth: revenueResponse.data.total_revenue,
         });
       } catch (error) {
         console.error('Error fetching stats:', error);
+      } finally {
+        setLoading(false);
       }
     }
     fetchStats();
@@ -56,25 +76,37 @@ export default function DashboardScreen() {
         <Surface style={styles.statCard}>
           <Users size={32} color="#007bff" />
           <Text variant="titleMedium" style={styles.statTitle}>Total Members</Text>
-          <Text variant="displaySmall" style={styles.statNumber}>
-            {stats.totalMembers}
-          </Text>
+          {loading ? (
+            <ActivityIndicator size="large" color="#007bff" style={styles.loader} />
+          ) : (
+            <Text variant="displaySmall" style={styles.statNumber}>
+              {formatNumber(stats.totalMembers)}
+            </Text>
+          )}
         </Surface>
 
         <Surface style={styles.statCard}>
           <AlertCircle size={32} color="#ffcc00" />
           <Text variant="titleMedium" style={styles.statTitle}>Expiring Soon</Text>
-          <Text variant="displaySmall" style={styles.statNumber}>
-            {stats.expiringCount}
-          </Text>
+          {loading ? (
+            <ActivityIndicator size="large" color="#ffcc00" style={styles.loader} />
+          ) : (
+            <Text variant="displaySmall" style={styles.statNumber}>
+              {stats.expiringCount}
+            </Text>
+          )}
         </Surface>
 
         <Surface style={styles.statCard}>
           <TrendingUp size={32} color="#28a745" />
           <Text variant="titleMedium" style={styles.statTitle}>Revenue</Text>
-          <Text variant="displaySmall" style={styles.statNumber}>
-            ₹{stats.revenueThisMonth}
-          </Text>
+          {loading ? (
+            <ActivityIndicator size="large" color="#28a745" style={styles.loader} />
+          ) : (
+            <Text variant="displaySmall" style={styles.statNumber}>
+              ₹{formatNumber(stats.revenueThisMonth)}
+            </Text>
+          )}
         </Surface>
       </View>
 
@@ -105,9 +137,13 @@ export default function DashboardScreen() {
           <Text variant="titleLarge" style={styles.cardTitle}>
             Expiring This Week
           </Text>
-          <Text variant="bodyMedium" style={styles.cardDescription}>
-            {stats.expiringCount} members need to renew their membership this week.
-          </Text>
+          {loading ? (
+            <ActivityIndicator size="small" color="#007bff" style={{marginVertical: 10}} />
+          ) : (
+            <Text variant="bodyMedium" style={styles.cardDescription}>
+              {stats.expiringCount} members need to renew their membership this week.
+            </Text>
+          )}
         </Card.Content>
         <Card.Actions>
           <Link href="/members" asChild>
@@ -142,6 +178,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#f0f8ff',
     elevation: 2,
+    minHeight: 140,
+    justifyContent: 'center',
   },
   statTitle: {
     marginTop: 8,
@@ -152,6 +190,9 @@ const styles = StyleSheet.create({
   statNumber: {
     color: '#1a1a1a',
     fontFamily: 'Inter-Bold',
+  },
+  loader: {
+    marginVertical: 8,
   },
   actionsContainer: {
     padding: 16,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, StyleSheet, ScrollView, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from "@/store/auth";
 import axios from 'axios';
@@ -102,6 +102,7 @@ export default function RevenueScreen() {
     : 1000;
 
   return (
+    <SafeAreaView style={styles.safeContainer}>
     <View style={styles.container}>
       {/* Month Selector */}
       <View style={styles.monthSelector}>
@@ -209,10 +210,16 @@ export default function RevenueScreen() {
         }
       />
     </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeContainer: {
+    flex: 1,
+    backgroundColor: 'white',
+    padding: 0,
+  },
   container: {
     flex: 1,
     padding: 16,
