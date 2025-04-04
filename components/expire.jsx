@@ -105,12 +105,12 @@ export default function ExpiringMembers() {
     const dayOptions = ["7", "14", "30", "60", "90"];
 
     return (
-        <View style={styles.container}>
-            <Animated.View entering={FadeInDown.duration(500)} style={styles.searchContainer}>
-                <View style={styles.dayInputWrapper}>
-                    <Ionicons name="calendar" size={20} color="#FF9800" style={styles.inputIcon} />
+        <View style={tw.container}>
+            <Animated.View entering={FadeInDown.duration(500)} style={tw.searchContainer}>
+                <View style={tw.dayInputWrapper}>
+                    <Ionicons name="calendar" size={20} color="#F4A261" style={tw.inputIcon} />
                     <TextInput
-                        style={styles.dayInput}
+                        style={tw.dayInput}
                         placeholder="Enter days"
                         placeholderTextColor="#888"
                         keyboardType="numeric"
@@ -118,20 +118,20 @@ export default function ExpiringMembers() {
                         onChangeText={setDay}
                     />
                 </View>
-                <TouchableOpacity style={styles.searchButton} onPress={() => getExpiringMembers()}>
+                <TouchableOpacity style={tw.searchButton} onPress={() => getExpiringMembers()}>
                     <Ionicons name="search" size={22} color="#fff" />
                 </TouchableOpacity>
             </Animated.View>
 
-            <Animated.View entering={FadeInDown.duration(600)} style={styles.dayOptionsContainer}>
+            <Animated.View entering={FadeInDown.duration(600)} style={tw.dayOptionsContainer}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                     {dayOptions.map((option) => (
                         <TouchableOpacity
                             key={option}
-                            style={[styles.dayOption, day === option && styles.activeDayOption]}
+                            style={[tw.dayOption, day === option && tw.activeDayOption]}
                             onPress={() => handleDayOptionPress(option)}
                         >
-                            <Text style={[styles.dayOptionText, day === option && styles.activeDayOptionText]}>
+                            <Text style={[tw.dayOptionText, day === option && tw.activeDayOptionText]}>
                                 {option} days
                             </Text>
                         </TouchableOpacity>
@@ -141,11 +141,11 @@ export default function ExpiringMembers() {
 
             {hasSearched && filteredMembers.length > 0 && (
                 <Animated.View entering={FadeInDown.duration(700)}>
-                    <View style={styles.resultsContainer}>
-                        <View style={styles.searchWrapper}>
-                            <Ionicons name="search" size={20} color="#FF9800" style={styles.inputIcon} />
+                    <View style={tw.resultsContainer}>
+                        <View style={tw.searchWrapper}>
+                            <Ionicons name="search" size={20} color="#F4A261" style={tw.inputIcon} />
                             <TextInput
-                                style={styles.searchInput}
+                                style={tw.searchInput}
                                 placeholder="Search results by name or gym ID"
                                 placeholderTextColor="#888"
                                 value={search}
@@ -153,38 +153,38 @@ export default function ExpiringMembers() {
                             />
                         </View>
                         
-                        <View style={styles.sortContainer}>
-                            <Text style={styles.sortLabel}>Sort by:</Text>
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sortOptions}>
+                        <View style={tw.sortContainer}>
+                            <Text style={tw.sortLabel}>Sort by:</Text>
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={tw.sortOptions}>
                                 <TouchableOpacity 
-                                    style={[styles.sortButton, sortType === "soonest" && styles.activeSortButton]} 
+                                    style={[tw.sortButton, sortType === "soonest" && tw.activeSortButton]} 
                                     onPress={() => handleSort("soonest")}
                                 >
-                                    <Text style={[styles.sortButtonText, sortType === "soonest" && styles.activeSortText]}>
+                                    <Text style={[tw.sortButtonText, sortType === "soonest" && tw.activeSortText]}>
                                         Expiring Soonest
                                     </Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity 
-                                    style={[styles.sortButton, sortType === "latest" && styles.activeSortButton]} 
+                                    style={[tw.sortButton, sortType === "latest" && tw.activeSortButton]} 
                                     onPress={() => handleSort("latest")}
                                 >
-                                    <Text style={[styles.sortButtonText, sortType === "latest" && styles.activeSortText]}>
+                                    <Text style={[tw.sortButtonText, sortType === "latest" && tw.activeSortText]}>
                                         Expiring Latest
                                     </Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity 
-                                    style={[styles.sortButton, sortType === "nameAZ" && styles.activeSortButton]} 
+                                    style={[tw.sortButton, sortType === "nameAZ" && tw.activeSortButton]} 
                                     onPress={() => handleSort("nameAZ")}
                                 >
-                                    <Text style={[styles.sortButtonText, sortType === "nameAZ" && styles.activeSortText]}>
+                                    <Text style={[tw.sortButtonText, sortType === "nameAZ" && tw.activeSortText]}>
                                         Name (A-Z)
                                     </Text>
                                 </TouchableOpacity>
                                 <TouchableOpacity 
-                                    style={[styles.sortButton, sortType === "nameZA" && styles.activeSortButton]} 
+                                    style={[tw.sortButton, sortType === "nameZA" && tw.activeSortButton]} 
                                     onPress={() => handleSort("nameZA")}
                                 >
-                                    <Text style={[styles.sortButtonText, sortType === "nameZA" && styles.activeSortText]}>
+                                    <Text style={[tw.sortButtonText, sortType === "nameZA" && tw.activeSortText]}>
                                         Name (Z-A)
                                     </Text>
                                 </TouchableOpacity>
@@ -195,9 +195,9 @@ export default function ExpiringMembers() {
             )}
 
             {isLoading ? (
-                <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color="#FF9800" />
-                    <Text style={styles.loadingText}>Loading expiring members...</Text>
+                <View style={tw.loadingContainer}>
+                    <ActivityIndicator size="large" color="#F4A261" />
+                    <Text style={tw.loadingText}>Loading expiring members...</Text>
                 </View>
             ) : hasSearched && sortedMembers.length > 0 ? (
                 <FlatList
@@ -207,39 +207,39 @@ export default function ExpiringMembers() {
                         <TouchableOpacity onPress={() => handlePress(item.gym_id)}>
                             <Animated.View 
                                 style={[
-                                    styles.memberCard,
-                                    item.daysUntilExpiry <= 3 && styles.urgentCard
+                                    tw.memberCard,
+                                    item.daysUntilExpiry <= 3 && tw.urgentCard
                                 ]} 
                                 entering={FadeInUp.duration(600)}
                             >
-                                <View style={styles.cardHeader}>
-                                    <Text style={styles.memberName}>{item.name}</Text>
-                                    <View style={styles.gymIdContainer}>
-                                        <Text style={styles.gymIdLabel}>GYM ID</Text>
-                                        <Text style={styles.gymIdValue}>{item.gym_id}</Text>
+                                <View style={tw.cardHeader}>
+                                    <Text style={tw.memberName}>{item.name}</Text>
+                                    <View style={tw.gymIdContainer}>
+                                        <Text style={tw.gymIdLabel}>GYM ID</Text>
+                                        <Text style={tw.gymIdValue}>{item.gym_id}</Text>
                                     </View>
                                 </View>
                                 
-                                <View style={styles.cardDivider} />
+                                <View style={tw.cardDivider} />
                                 
-                                <View style={styles.memberDetails}>
-                                    <View style={styles.detailRow}>
+                                <View style={tw.memberDetails}>
+                                    <View style={tw.detailRow}>
                                         <TouchableOpacity 
-                                            style={styles.phoneButton} 
+                                            style={tw.phoneButton} 
                                             onPress={() => Linking.openURL(`tel:${item.phone_number}`)}
                                         >
                                             <Ionicons name="call" size={16} color="#fff" />
-                                            <Text style={styles.phoneButtonText}>{item.phone_number}</Text>
+                                            <Text style={tw.phoneButtonText}>{item.phone_number}</Text>
                                         </TouchableOpacity>
                                         
-                                        <View style={styles.expiryContainer}>
-                                            <Text style={styles.expiryDate}>
-                                                <Ionicons name="calendar" size={14} color="#555" /> {" "}
+                                        <View style={tw.expiryContainer}>
+                                            <Text style={tw.expiryDate}>
+                                                <Ionicons name="calendar" size={14} color="#888" /> {" "}
                                                 {formatDate(item.end_date)}
                                             </Text>
                                             <Text style={[
-                                                styles.daysUntilExpiry,
-                                                item.daysUntilExpiry <= 3 && styles.urgentText
+                                                tw.daysUntilExpiry,
+                                                item.daysUntilExpiry <= 3 && tw.urgentText
                                             ]}>
                                                 {item.daysUntilExpiry} days left
                                             </Text>
@@ -248,11 +248,11 @@ export default function ExpiringMembers() {
                                 </View>
                                 
                                 <TouchableOpacity 
-                                    style={styles.renewButton}
+                                    style={tw.renewButton}
                                     onPress={() => router.push(`/add-membership`)}
                                 >
                                     <Ionicons name="refresh-circle" size={18} color="#fff" />
-                                    <Text style={styles.renewButtonText}>Renew Now</Text>
+                                    <Text style={tw.renewButtonText}>Renew Now</Text>
                                 </TouchableOpacity>
                             </Animated.View>
                         </TouchableOpacity>
@@ -260,14 +260,14 @@ export default function ExpiringMembers() {
                     showsVerticalScrollIndicator={false}
                 />
             ) : hasSearched ? (
-                <View style={styles.noDataContainer}>
-                    <Ionicons name="calendar-outline" size={50} color="#ccc" />
-                    <Text style={styles.noDataText}>No memberships expiring within {day} days</Text>
+                <View style={tw.noDataContainer}>
+                    <Ionicons name="calendar-outline" size={50} color="#4A5568" />
+                    <Text style={tw.noDataText}>No memberships expiring within {day} days</Text>
                 </View>
             ) : (
-                <View style={styles.instructionContainer}>
-                    <Ionicons name="information-circle-outline" size={50} color="#FF9800" />
-                    <Text style={styles.instructionText}>
+                <View style={tw.instructionContainer}>
+                    <Ionicons name="information-circle-outline" size={50} color="#F4A261" />
+                    <Text style={tw.instructionText}>
                         Enter the number of days to find memberships expiring within that timeframe
                     </Text>
                 </View>
@@ -276,10 +276,11 @@ export default function ExpiringMembers() {
     );
 }
 
-const styles = StyleSheet.create({
+// Tailwind-inspired styles
+const tw = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#f8f9fa",
+        backgroundColor: "#0E121A", // Dark theme background
         padding: 16,
     },
     searchContainer: {
@@ -291,14 +292,14 @@ const styles = StyleSheet.create({
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#fff",
+        backgroundColor: "#1E2430", // Darker input background
         borderRadius: 10,
         marginRight: 10,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
+        shadowOpacity: 0.3,
         shadowRadius: 2,
-        elevation: 2,
+        elevation: 3,
     },
     inputIcon: {
         paddingLeft: 12,
@@ -306,15 +307,16 @@ const styles = StyleSheet.create({
     dayInput: {
         flex: 1,
         padding: 12,
+        color: "#FFFFFF", // White text for dark mode
     },
     searchButton: {
-        backgroundColor: "#FF9800",
+        backgroundColor: "#F4A261",
         width: 45,
         height: 45,
         borderRadius: 10,
         justifyContent: "center",
         alignItems: "center",
-        shadowColor: "#FF9800",
+        shadowColor: "#F4A261",
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.3,
         shadowRadius: 5,
@@ -326,16 +328,16 @@ const styles = StyleSheet.create({
     dayOption: {
         paddingHorizontal: 16,
         paddingVertical: 8,
-        backgroundColor: "#f0f0f0",
+        backgroundColor: "#1E2430", // Darker background
         borderRadius: 20,
         marginRight: 8,
     },
     activeDayOption: {
-        backgroundColor: "#FF9800",
+        backgroundColor: "#F4A261",
     },
     dayOptionText: {
         fontSize: 13,
-        color: "#555",
+        color: "#A0AEC0", // Lighter gray for dark mode
         fontWeight: "500",
     },
     activeDayOptionText: {
@@ -347,18 +349,19 @@ const styles = StyleSheet.create({
     searchWrapper: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#fff",
+        backgroundColor: "#1E2430", // Darker background
         borderRadius: 10,
         marginBottom: 12,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
+        shadowOpacity: 0.3,
         shadowRadius: 2,
-        elevation: 2,
+        elevation: 3,
     },
     searchInput: {
         flex: 1,
         padding: 12,
+        color: "#FFFFFF", // White text for dark mode
     },
     sortContainer: {
         flexDirection: 'row',
@@ -367,7 +370,7 @@ const styles = StyleSheet.create({
     sortLabel: {
         fontSize: 14,
         fontWeight: '500',
-        color: '#555',
+        color: '#A0AEC0', // Lighter gray for dark mode
         marginRight: 10,
     },
     sortOptions: {
@@ -377,15 +380,15 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 20,
-        backgroundColor: '#f0f0f0',
+        backgroundColor: '#1E2430', // Darker background
         marginRight: 8,
     },
     activeSortButton: {
-        backgroundColor: '#FF9800',
+        backgroundColor: '#F4A261',
     },
     sortButtonText: {
         fontSize: 12,
-        color: '#555',
+        color: '#A0AEC0', // Lighter gray for dark mode
         fontWeight: '500',
     },
     activeSortText: {
@@ -399,20 +402,20 @@ const styles = StyleSheet.create({
     loadingText: {
         marginTop: 10,
         fontSize: 16,
-        color: "#555",
+        color: "#A0AEC0", // Lighter gray for dark mode
     },
     memberCard: {
-        backgroundColor: "#fff",
+        backgroundColor: "#1E2430", // Darker card background
         padding: 16,
         borderRadius: 12,
         marginBottom: 12,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
+        shadowOpacity: 0.3,
         shadowRadius: 4,
         elevation: 3,
         borderLeftWidth: 4,
-        borderLeftColor: "#FF9800",
+        borderLeftColor: "#F4A261",
     },
     urgentCard: {
         borderLeftColor: "#FF3D00",
@@ -426,11 +429,11 @@ const styles = StyleSheet.create({
     memberName: {
         fontSize: 18,
         fontWeight: "bold",
-        color: "#333",
+        color: "#FFFFFF", // White text for dark mode
         flex: 1,
     },
     gymIdContainer: {
-        backgroundColor: "#FF9800",
+        backgroundColor: "#F4A261",
         borderRadius: 8,
         padding: 8,
         alignItems: 'center',
@@ -448,7 +451,7 @@ const styles = StyleSheet.create({
     },
     cardDivider: {
         height: 1,
-        backgroundColor: "#eee",
+        backgroundColor: "#2D3748", // Darker divider color
         marginVertical: 8,
     },
     memberDetails: {
@@ -463,7 +466,7 @@ const styles = StyleSheet.create({
     phoneButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#FF9800",
+        backgroundColor: "#F4A261",
         paddingVertical: 6,
         paddingHorizontal: 12,
         borderRadius: 20,
@@ -478,11 +481,11 @@ const styles = StyleSheet.create({
     },
     expiryDate: {
         fontSize: 14,
-        color: "#555",
+        color: "#A0AEC0", // Lighter gray for dark mode
     },
     daysUntilExpiry: {
         fontSize: 12,
-        color: "#FF9800",
+        color: "#F4A261",
         fontWeight: "500",
         marginTop: 2,
     },
@@ -491,7 +494,7 @@ const styles = StyleSheet.create({
     },
     renewButton: {
         flexDirection: 'row',
-        backgroundColor: '#FF9800',
+        backgroundColor: '#F4A261',
         padding: 10,
         borderRadius: 8,
         justifyContent: 'center',
@@ -511,7 +514,7 @@ const styles = StyleSheet.create({
     noDataText: {
         marginTop: 10,
         fontSize: 16,
-        color: "#666",
+        color: "#A0AEC0", // Lighter gray for dark mode
         textAlign: "center",
     },
     instructionContainer: {
@@ -523,7 +526,7 @@ const styles = StyleSheet.create({
     instructionText: {
         marginTop: 10,
         fontSize: 16,
-        color: "#666",
+        color: "#A0AEC0", // Lighter gray for dark mode
         textAlign: "center",
     },
 });

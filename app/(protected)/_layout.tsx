@@ -1,6 +1,8 @@
 import { Redirect, Tabs } from 'expo-router';
-import { Chrome as Home, User, Users, Settings, UserPlus } from 'lucide-react-native'; // <-- Added UserPlus import
+import { Chrome as Home, User, Users, Settings, UserPlus } from 'lucide-react-native';
 import { useAuthStore } from '@/store/auth';
+import { BlurView } from 'expo-blur'; // Add this import
+import { StyleSheet, View } from 'react-native'; // Add this import
 
 export default function ProtectedLayout() {
   const user = useAuthStore((state) => state.user);
@@ -12,16 +14,33 @@ export default function ProtectedLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerShown : false,
-        tabBarActiveTintColor: '#007AFF',
-        tabBarInactiveTintColor: '#999',
+        headerShown: false,
+        tabBarActiveTintColor: '#fff',
+        tabBarInactiveTintColor: 'grey',
+        tabBarBackground: () => (
+          <BlurView
+            tint="dark"
+            intensity={30}
+            style={StyleSheet.absoluteFill}
+          />
+        ),
         tabBarStyle: {
-          borderTopWidth: 1,
-          borderTopColor: '#eee',
-          backgroundColor: '#fff',
+          position: 'absolute',
+          bottom: 15,
+          left: 20,
+          right: 20,
+          elevation: 4,
+          backgroundColor: '#161A2390', // Made slightly transparent
+          borderRadius: 15,
+          height: 70,
+          paddingBottom: 8,
+          paddingTop: 8,
+          borderWidth: 1,
+          borderColor: '#ffffff30',
+          overflow: 'hidden', // Add this to contain the blur effect
         },
         headerStyle: {
-          backgroundColor: '#fff',
+          backgroundColor: '',
         },
         headerTitleStyle: {
           fontWeight: 'bold',
@@ -59,3 +78,13 @@ export default function ProtectedLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  absoluteFill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+});

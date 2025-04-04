@@ -89,7 +89,7 @@ export default function InactiveMembers() {
         <View style={styles.container}>
             <Animated.View entering={FadeInDown.duration(500)} style={styles.searchContainer}>
                 <View style={styles.searchWrapper}>
-                    <Ionicons name="search" size={20} color="#F06292" style={styles.searchIcon} />
+                    <Ionicons name="search" size={20} color="#E76F51" style={styles.searchIcon} />
                     <TextInput
                         style={styles.searchInput}
                         placeholder="Search by name or gym ID"
@@ -143,7 +143,7 @@ export default function InactiveMembers() {
             </Animated.View>
             
             {isLoading ? (
-                <ActivityIndicator size="large" color="#F06292" style={styles.loader} />
+                <ActivityIndicator size="large" color="#E76F51" style={styles.loader} />
             ) : sortedMembers.length > 0 ? (
                 <FlatList
                     data={sortedMembers}
@@ -217,7 +217,7 @@ export default function InactiveMembers() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#f8f9fa",
+        backgroundColor: "#0E121A",
         padding: 16,
     },
     searchContainer: {
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#fff",
+        backgroundColor: "#0E121A",
         borderRadius: 10,
         marginRight: 10,
         shadowColor: "#000",
@@ -240,19 +240,20 @@ const styles = StyleSheet.create({
     },
     searchIcon: {
         paddingLeft: 12,
+        color: "#E76F51"
     },
     searchInput: {
         flex: 1,
         padding: 12,
     },
     refreshButton: {
-        backgroundColor: "#F06292",
+        backgroundColor: "#E76F51",
         width: 45,
         height: 45,
         borderRadius: 10,
         justifyContent: "center",
         alignItems: "center",
-        shadowColor: "#F06292",
+        shadowColor: "#E76F51",
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.3,
         shadowRadius: 5,
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
     sortLabel: {
         fontSize: 14,
         fontWeight: '500',
-        color: '#555',
+        color: '#fff',
         marginRight: 10,
     },
     sortOptions: {
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
         marginRight: 8,
     },
     activeSortButton: {
-        backgroundColor: '#F06292',
+        backgroundColor: '#E76F51',
     },
     sortButtonText: {
         fontSize: 12,
@@ -288,13 +289,13 @@ const styles = StyleSheet.create({
         fontWeight: '500',
     },
     activeSortText: {
-        color: '#fff',
+        color: '#0E121A',
     },
     loader: {
         marginTop: 20,
     },
     memberCard: {
-        backgroundColor: "#fff",
+        backgroundColor: "#0E121A",
         padding: 16,
         borderRadius: 12,
         marginBottom: 12,
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
         shadowRadius: 4,
         elevation: 3,
         borderLeftWidth: 4,
-        borderLeftColor: "#F06292",
+        borderLeftColor: "#E76F51",
     },
     recentlyExpiredCard: {
         borderLeftColor: "#FF9800",
@@ -322,7 +323,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     gymIdContainer: {
-        backgroundColor: "#F06292",
+        backgroundColor: "#E76F51",
         borderRadius: 8,
         padding: 8,
         alignItems: 'center',
@@ -355,7 +356,7 @@ const styles = StyleSheet.create({
     phoneButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#F06292",
+        backgroundColor: "#E76F51",
         paddingVertical: 6,
         paddingHorizontal: 12,
         borderRadius: 20,
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
     },
     daysExpired: {
         fontSize: 12,
-        color: "#F06292",
+        color: "#E76F51",
         fontWeight: "500",
         marginTop: 2,
     },
@@ -383,7 +384,7 @@ const styles = StyleSheet.create({
     },
     renewButton: {
         flexDirection: 'row',
-        backgroundColor: '#F06292',
+        backgroundColor: '#E76F51',
         padding: 10,
         borderRadius: 8,
         justifyContent: 'center',

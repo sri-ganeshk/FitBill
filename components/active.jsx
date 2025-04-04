@@ -89,7 +89,7 @@ export default function ActiveMembers() {
         <View style={styles.container}>
             <Animated.View entering={FadeInDown.duration(500)} style={styles.searchContainer}>
                 <View style={styles.searchWrapper}>
-                    <Ionicons name="search" size={20} color="#2196F3" style={styles.searchIcon} />
+                    <Ionicons name="search" size={20} color="#2A9D8F" style={styles.searchIcon} />
                     <TextInput
                         style={styles.searchInput}
                         placeholder="Search by name or gym ID"
@@ -143,7 +143,7 @@ export default function ActiveMembers() {
             </Animated.View>
             
             {isLoading ? (
-                <ActivityIndicator size="large" color="#2196F3" style={styles.loader} />
+                <ActivityIndicator size="large" color="#2A9D8F" style={styles.loader} />
             ) : sortedMembers.length > 0 ? (
                 <FlatList
                     data={sortedMembers}
@@ -209,7 +209,7 @@ export default function ActiveMembers() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#f8f9fa",
+        backgroundColor: "#0E121A", // Changed from "#f8f9fa" to "#0E121A"
         padding: 16,
     },
     searchContainer: {
@@ -218,10 +218,11 @@ const styles = StyleSheet.create({
         marginBottom: 12,
     },
     searchWrapper: {
+        color : '#fff',
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#fff",
+        backgroundColor: "#0E121A",
         borderRadius: 10,
         marginRight: 10,
         shadowColor: "#000",
@@ -238,13 +239,13 @@ const styles = StyleSheet.create({
         padding: 12,
     },
     refreshButton: {
-        backgroundColor: "#2196F3",
+        backgroundColor: "#2A9D8F",
         width: 45,
         height: 45,
         borderRadius: 10,
         justifyContent: "center",
         alignItems: "center",
-        shadowColor: "#2196F3",
+        shadowColor: "#2A9D8F",
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.3,
         shadowRadius: 5,
@@ -258,7 +259,7 @@ const styles = StyleSheet.create({
     sortLabel: {
         fontSize: 14,
         fontWeight: '500',
-        color: '#555',
+        color: '#fff', // Changed from '#555' to '#fff' for better contrast with dark background
         marginRight: 10,
     },
     sortOptions: {
@@ -268,15 +269,15 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 6,
         borderRadius: 20,
-        backgroundColor: '#f0f0f0',
+        backgroundColor: '#1E2430', // Changed from '#f0f0f0' to '#1E2430' for better contrast
         marginRight: 8,
     },
     activeSortButton: {
-        backgroundColor: '#2196F3',
+        backgroundColor: '#2A9D8F',
     },
     sortButtonText: {
         fontSize: 12,
-        color: '#555',
+        color: '#aaa', // Changed from '#555' to '#aaa' for better contrast with dark background
         fontWeight: '500',
     },
     activeSortText: {
@@ -286,7 +287,7 @@ const styles = StyleSheet.create({
         marginTop: 20,
     },
     memberCard: {
-        backgroundColor: "#fff",
+        backgroundColor: "#1A1F2C", // Changed from "#fff" to "#1A1F2C" to match dark theme
         padding: 16,
         borderRadius: 12,
         marginBottom: 12,
@@ -296,7 +297,7 @@ const styles = StyleSheet.create({
         shadowRadius: 4,
         elevation: 3,
         borderLeftWidth: 4,
-        borderLeftColor: "#2196F3",
+        borderLeftColor: "#2A9D8F",
     },
     expiringCard: {
         borderLeftColor: "#FF5722",
@@ -310,11 +311,11 @@ const styles = StyleSheet.create({
     memberName: {
         fontSize: 18,
         fontWeight: "bold",
-        color: "#333",
+        color: "#fff", // Changed from "#333" to "#fff" for better contrast with dark background
         flex: 1,
     },
     gymIdContainer: {
-        backgroundColor: "#2196F3",
+        backgroundColor: "#2A9D8F",
         borderRadius: 8,
         padding: 8,
         alignItems: 'center',
@@ -332,7 +333,7 @@ const styles = StyleSheet.create({
     },
     cardDivider: {
         height: 1,
-        backgroundColor: "#eee",
+        backgroundColor: "#2A303C", // Changed from "#eee" to "#2A303C" to match dark theme
         marginVertical: 8,
     },
     memberDetails: {
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
     phoneButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#2196F3",
+        backgroundColor: "#2A9D8F",
         paddingVertical: 6,
         paddingHorizontal: 12,
         borderRadius: 20,
@@ -361,11 +362,12 @@ const styles = StyleSheet.create({
     },
     expiryDate: {
         fontSize: 14,
-        color: "#555",
+        color: "#aaa", // Changed from "#555" to "#aaa" for better contrast with dark background
+        fontWeight: "400",
     },
     daysLeft: {
         fontSize: 12,
-        color: "#2196F3",
+        color: "#2A9D8F",
         fontWeight: "500",
         marginTop: 2,
     },
@@ -381,6 +383,6 @@ const styles = StyleSheet.create({
     noDataText: {
         marginTop: 10,
         fontSize: 16,
-        color: "#666",
+        color: "#aaa", // Changed from "#666" to "#aaa" for better contrast with dark background
     },
 });

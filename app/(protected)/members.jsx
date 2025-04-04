@@ -11,12 +11,22 @@ export default function MyTabs() {
     <SafeAreaView style={{ flex: 1 }}>
       <Tab.Navigator
         screenOptions={{
-          tabBarStyle: { // allows overlapping
-            top: 0,              // adjust as needed
+          tabBarStyle: { 
+            backgroundColor: '#0E121A',
+            elevation: 0,
             left: 0,
             right: 0,
-            backgroundColor: 'transparent', // or any background color
-            elevation: 0,        // for Android to remove shadow
+            top: 0,
+          },
+          tabBarActiveTintColor: '#fff', // Active tab text color
+          tabBarInactiveTintColor: '#808080', // Inactive tab text color
+          tabBarIndicatorStyle: {
+            backgroundColor: '#fff', // Tab indicator color
+            height: 2,
+          },
+          tabBarLabelStyle: {
+            textTransform: 'none', // Prevents automatic uppercase
+            fontWeight: '500',
           },
         }}
       >
