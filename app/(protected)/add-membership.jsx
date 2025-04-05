@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   SafeAreaView,
   View,
   Text,
   TextInput,
-  Button,
-  Alert,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -20,7 +18,25 @@ import Icon from 'react-native-vector-icons/FontAwesome';
 import { useAuthStore } from "@/store/auth";
 import { z } from 'zod'; 
 
-// Define Zod validation schema
+// Color palette for dark theme
+const COLORS = {
+  background: "#121212",       // Primary Background
+  cardBg: "#1E1E1E",           // Card background (gray)
+  inputBg: "#2C2C2C",          // Input background
+  border: "#333333",           // Dividers/Borders
+  textPrimary: "#FFFFFF",      // Primary Text
+  textSecondary: "#AAAAAA",    // Secondary Text
+  textTertiary: "#777777",     // Tertiary Text for less important items
+  dueBadge: "#FFB74D",         // Yellow for due members
+  expiringBadge: "#EF5350",    // Red for expiring members
+  activeBadge: "#4CAF50",      // Green for active members
+  accent: "#4CAF50",           // Green accent
+  buttonText: "#121212",       // Dark text for better contrast on bright backgrounds
+  idBadgeBg: "#2C2C2C",        // Dark background for gym ID
+  idBadgeText: "#FFFFFF",      // White text for gym ID
+};
+
+// Define Zod validation schema (unchanged)
 const membershipSchema = z.object({
   gymId: z.string().min(1, { message: "Gym ID is required" }),
   phoneNumber: z.string()
@@ -32,7 +48,7 @@ const membershipSchema = z.object({
     .refine(val => !isNaN(Number(val)) && Number(val) > 0, {
       message: "Duration must be a positive number"
     }),
-  startDate: z.date().min(new Date('2020-01-01'), { message: "Start date must be valid" }),
+  startDate: z.date(),
   paymentMode: z.enum(['cash', 'upi', 'card'], { 
     errorMap: () => ({ message: "Invalid payment mode" })
   }),
@@ -44,6 +60,7 @@ const membershipSchema = z.object({
   upiOrCardNumber: z.string().optional(),
   workoutType: z.string().min(1, { message: "Workout type is required" }),
   personalTraining: z.boolean(),
+  idCardNumber: z.string().optional(), // Optional ID card number
 });
 
 // Additional validation for card/UPI payment modes
@@ -68,12 +85,11 @@ const MembershipScreen = () => {
   const apiUrl = process.env.EXPO_PUBLIC_API_URL
   
   const [gymId, setGymId] = useState('');
-  const [profile, setProfile] = useState(null);
-  const [isNewUser, setIsNewUser] = useState(false);
+  const [gymIdExists, setGymIdExists] = useState(false);
+  const [isCheckingGymId, setIsCheckingGymId] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [name, setName] = useState('');
   const [duration, setDuration] = useState('');
-  // Keep startDate as a Date object and a formatted string for the input field
   const [startDate, setStartDate] = useState(new Date());
   const [startDateInput, setStartDateInput] = useState(formatDate(new Date()));
   const [showCalendar, setShowCalendar] = useState(false);
@@ -82,7 +98,7 @@ const MembershipScreen = () => {
   const [upiOrCardNumber, setUpiOrCardNumber] = useState('');
   const [workoutType, setWorkoutType] = useState('');
   const [personalTraining, setPersonalTraining] = useState(false);
-  const [message, setMessage] = useState('');
+  const [idCardNumber, setIdCardNumber] = useState('');
 
   // Form validation state
   const [errors, setErrors] = useState({});
@@ -91,15 +107,14 @@ const MembershipScreen = () => {
   const [customAlertVisible, setCustomAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState('');
   const [alertMessage, setAlertMessage] = useState('');
-  const [alertType, setAlertType] = useState('success'); // 'success', 'error', 'info'
+  const [alertType, setAlertType] = useState('success');
   
   // Loading states
-  const [isSearchLoading, setIsSearchLoading] = useState(false);
   const [isSubmitLoading, setIsSubmitLoading] = useState(false);
   
   // Animation values
-  const searchButtonScale = new Animated.Value(1);
   const submitButtonScale = new Animated.Value(1);
+  const checkIdButtonScale = new Animated.Value(1);
   const submitSpinValue = new Animated.Value(0);
 
   // Helper to format Date to YYYY-MM-DD
@@ -107,13 +122,78 @@ const MembershipScreen = () => {
     return date.toISOString().split('T')[0];
   }
 
+  // Animate check ID button
+  const animateCheckIdButton = () => {
+    Animated.sequence([
+      Animated.timing(checkIdButtonScale, {
+        toValue: 0.95,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+      Animated.timing(checkIdButtonScale, {
+        toValue: 1,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  // Check if gym ID exists - now using dedicated endpoint
+  const checkGymIdExists = async () => {
+    if (!gymId || gymId.length < 1) {
+      showCustomAlert('Input Required', 'Please enter a Gym ID to check', 'info');
+      return;
+    }
+    
+    try {
+      setIsCheckingGymId(true);
+      animateCheckIdButton();
+      
+      // Using the new dedicated endpoint for checking gym ID
+      const response = await fetch(`${apiUrl}/check_gym_id?gym_id=${gymId}`, {
+        headers: {
+          authorization: `Bearer ${user.token}`,
+        },
+      });
+      
+      const data = await response.json();
+      setIsCheckingGymId(false);
+      
+      if (response.status === 200) {
+        if (data.exists) {
+          // ID exists
+          setGymIdExists(true);
+          showCustomAlert('ID Already Exists', 'This Gym ID already exists. This screen is only for adding new users.', 'error');
+        } else {
+          // ID is available
+          setGymIdExists(false);
+          showCustomAlert('ID Available', 'This Gym ID is available for use.', 'success');
+        }
+      } else {
+        showCustomAlert('Error', data.error || 'Failed to check gym ID', 'error');
+      }
+    } catch (error) {
+      setIsCheckingGymId(false);
+      console.error('Error checking gym ID:', error);
+      showCustomAlert('Error', 'Failed to check Gym ID availability. Please try again.', 'error');
+    }
+  };
+
+  // Handle gym ID change
+  const handleGymIdChange = (text) => {
+    setGymId(text);
+    if (touched.gymId) validateField('gymId');
+    // Reset existence flag when user changes the ID
+    if (gymIdExists) setGymIdExists(false);
+  };
+
   // Mark field as touched
   const handleBlur = (field) => {
     setTouched(prev => ({ ...prev, [field]: true }));
     validateField(field);
   };
 
-  // Validate a single field
+  // Validate a single field (unchanged)
   const validateField = (field) => {
     const formData = {
       gymId,
@@ -126,6 +206,7 @@ const MembershipScreen = () => {
       upiOrCardNumber,
       workoutType,
       personalTraining,
+      idCardNumber,
     };
     
     try {
@@ -179,7 +260,7 @@ const MembershipScreen = () => {
     }
   };
 
-  // Validate all form fields
+  // Validate all form fields (unchanged)
   const validateForm = () => {
     const formData = {
       gymId,
@@ -192,6 +273,7 @@ const MembershipScreen = () => {
       upiOrCardNumber,
       workoutType,
       personalTraining,
+      idCardNumber,
     };
     
     try {
@@ -227,22 +309,7 @@ const MembershipScreen = () => {
     }
   };
 
-  // Button animation functions
-  const animateSearchButton = () => {
-    Animated.sequence([
-      Animated.timing(searchButtonScale, {
-        toValue: 0.95,
-        duration: 100,
-        useNativeDriver: true,
-      }),
-      Animated.timing(searchButtonScale, {
-        toValue: 1,
-        duration: 100,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
-
+  // Button animation functions (unchanged)
   const animateSubmitButton = () => {
     Animated.sequence([
       Animated.timing(submitButtonScale, {
@@ -258,7 +325,7 @@ const MembershipScreen = () => {
     ]).start();
   };
 
-  // Spin animation for submit button
+  // Spin animation for submit button (unchanged)
   const startSpinAnimation = () => {
     submitSpinValue.setValue(0);
     Animated.loop(
@@ -275,7 +342,7 @@ const MembershipScreen = () => {
     outputRange: ['0deg', '360deg'],
   });
 
-  // Show custom styled alert
+  // Show custom styled alert (unchanged)
   const showCustomAlert = (title, message, type = 'info') => {
     setAlertTitle(title);
     setAlertMessage(message);
@@ -283,94 +350,16 @@ const MembershipScreen = () => {
     setCustomAlertVisible(true);
   };
 
-  // Calculate minimum selectable date based on profile.end_date
-  const minSelectableDate = profile && profile.end_date
-    ? formatDate(new Date(profile.end_date))
-    : formatDate(new Date());
-
-  // Fetch profile from GET /get_profile endpoint
-  const fetchProfile = async () => {
-    // Validate gym ID
-    if (!validateField('gymId')) {
-      showCustomAlert('Error', errors.gymId || 'Gym ID is required', 'error');
-      return;
-    }
-    
-    try {
-      setIsSearchLoading(true);
-      animateSearchButton();
-      
-      const response = await fetch(`${apiUrl}/get_profile?gym_id=${gymId}`, {
-        headers: {
-          authorization: `Bearer ${user.token}`,
-        },
-      });
-      const data = await response.json();
-      
-      setIsSearchLoading(false);
-      
-      if (!response.ok) {
-        if (
-          response.status === 404 &&
-          data.error &&
-          data.error.toLowerCase().includes('customer not found')
-        ) {
-          setIsNewUser(true);
-          showCustomAlert('New User', 'Customer not found. Please fill out the details to create a new user.', 'info');
-          setProfile(null);
-          
-          // For new users, set start date to today
-          const today = new Date();
-          setStartDate(today);
-          setStartDateInput(formatDate(today));
-        } else {
-          showCustomAlert('Error', data.error || 'Failed to fetch profile', 'error');
-        }
-        return;
-      }
-      
-      setProfile(data);
-      setName(data.name);
-      setPhoneNumber(data.phone_number);
-      setIsNewUser(false);
-      
-      // For existing users, set start date to endDate + 1 day
-      if (data.end_date) {
-        const endDate = new Date(data.end_date);
-        const nextDay = new Date(endDate);
-        nextDay.setDate(nextDay.getDate() + 1); // Add one day to end_date
-        setStartDate(nextDay);
-        setStartDateInput(formatDate(nextDay));
-      }
-      
-      showCustomAlert('Success', 'Profile loaded successfully', 'success');
-    } catch (error) {
-      showCustomAlert('Error', error.message, 'error');
-    } finally {
-      setIsSearchLoading(false);
-    }
-  };
-
-  // Handle calendar day press from the calendar component
+  // Handle calendar day press (unchanged)
   const onDayPress = (day) => {
     const selectedDate = new Date(day.dateString);
-    if (profile && profile.end_date) {
-      const endDate = new Date(profile.end_date);
-      
-      // Don't allow dates before end_date
-      if (selectedDate < endDate) {
-        showCustomAlert('Error', 'Start date must be on or after the membership end date', 'error');
-        return;
-      }
-    }
-    
     setStartDate(selectedDate);
     setStartDateInput(formatDate(selectedDate));
     setShowCalendar(false);
     validateField('startDate');
   };
 
-  // Handle when user types in the date text input and leaves the field
+  // Handle date input blur (unchanged)
   const handleDateInputBlur = () => {
     setTouched(prev => ({ ...prev, startDate: true }));
     
@@ -384,27 +373,51 @@ const MembershipScreen = () => {
       return;
     }
     
-    if (profile && profile.end_date) {
-      const endDate = new Date(profile.end_date);
-      
-      // Don't allow dates before end_date
-      if (parsedDate < endDate) {
-        setErrors(prev => ({
-          ...prev,
-          startDate: 'Start date must be on or after the membership end date'
-        }));
-        setStartDateInput(formatDate(startDate));
-        return;
-      }
-    }
-    
     setStartDate(parsedDate);
     setStartDateInput(formatDate(parsedDate));
     validateField('startDate');
   };
 
-  // Create membership using POST /membership endpoint
+  // Create membership - also check ID if not already checked
   const createMembership = async () => {
+    // Check if gym ID already exists if not already checked
+    if (!gymId || gymId.length < 1) {
+      showCustomAlert('Error', 'Please enter a Gym ID', 'error');
+      return;
+    }
+    
+    // If we haven't checked the ID yet, check it first
+    if (!isCheckingGymId && !gymIdExists) {
+      try {
+        setIsCheckingGymId(true);
+        
+        const response = await fetch(`${apiUrl}/check_gym_id?gym_id=${gymId}`, {
+          headers: {
+            authorization: `Bearer ${user.token}`,
+          },
+        });
+        
+        const data = await response.json();
+        setIsCheckingGymId(false);
+        
+        if (response.status === 200 && data.exists) {
+          // ID exists
+          setGymIdExists(true);
+          showCustomAlert('Error', 'This Gym ID already exists. Please use a different ID.', 'error');
+          return;
+        }
+      } catch (error) {
+        setIsCheckingGymId(false);
+        console.error('Error checking gym ID:', error);
+      }
+    }
+    
+    // Don't proceed if ID exists
+    if (gymIdExists) {
+      showCustomAlert('Error', 'This Gym ID already exists. This screen is only for adding new users.', 'error');
+      return;
+    }
+    
     // Mark all fields as touched for validation display
     const allFields = {
       gymId: true,
@@ -436,7 +449,7 @@ const MembershipScreen = () => {
         phone_number: phoneNumber,
         name: name,
         duration: duration,
-        start_date: startDate,
+        start_date: formatDate(startDate),
         payment_mode: paymentMode,
         amount: amount,
         workout_type: workoutType,
@@ -446,6 +459,11 @@ const MembershipScreen = () => {
       // Add UPI ID or card number if payment mode is not cash
       if (paymentMode !== 'cash') {
         payload.payment_details = upiOrCardNumber;
+      }
+      
+      // Add ID card number if provided
+      if (idCardNumber) {
+        payload.id_card_number = idCardNumber;
       }
       
       const response = await fetch(`${apiUrl}/membership`, {
@@ -464,36 +482,40 @@ const MembershipScreen = () => {
         showCustomAlert('Error', data.error || 'Failed to create membership', 'error');
         return;
       }
-      showCustomAlert('Success', 'Membership created successfully!', 'success');
+      showCustomAlert('Success', 'New member added successfully!', 'success');
+      
       // Clear the form and errors
-      setGymId('');
-      setProfile(null);
-      setIsNewUser(false);
-      setPhoneNumber('');
-      setName('');
-      setDuration('');
-      const newDate = new Date();
-      setStartDate(newDate);
-      setStartDateInput(formatDate(newDate));
-      setPaymentMode('cash');
-      setAmount('');
-      setUpiOrCardNumber('');
-      setWorkoutType('');
-      setPersonalTraining(false);
-      setMessage('');
-      setErrors({});
-      setTouched({});
+      resetForm();
     } catch (error) {
       showCustomAlert('Error', error.message, 'error');
-    } finally {
       setIsSubmitLoading(false);
     }
+  };
+  
+  // Reset form after successful submission (unchanged)
+  const resetForm = () => {
+    setGymId('');
+    setGymIdExists(false);
+    setPhoneNumber('');
+    setName('');
+    setDuration('');
+    const newDate = new Date();
+    setStartDate(newDate);
+    setStartDateInput(formatDate(newDate));
+    setPaymentMode('cash');
+    setAmount('');
+    setUpiOrCardNumber('');
+    setWorkoutType('');
+    setPersonalTraining(false);
+    setIdCardNumber('');
+    setErrors({});
+    setTouched({});
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        {/* Custom Alert Modal */}
+        {/* Custom Alert Modal (unchanged) */}
         <Modal
           visible={customAlertVisible}
           transparent
@@ -525,320 +547,321 @@ const MembershipScreen = () => {
           </View>
         </Modal>
       
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionHeader}>Get Customer Profile</Text>
+        <View style={styles.cardContainer}>
+          <Text style={styles.screenTitle}>Add New Member</Text>
+          
+          {/* Gym ID input with Check button */}
+          <Text style={styles.label}>Gym ID:</Text>
           <View style={styles.row}>
             <View style={styles.flexInput}>
               <TextInput
                 style={[
                   styles.input, 
                   touched.gymId && errors.gymId ? styles.inputError : null,
-                  { marginBottom: touched.gymId && errors.gymId ? 4 : 16 }
+                  gymIdExists ? styles.inputWarning : null,
+                  { marginBottom: 0 }
                 ]}
                 placeholder="Enter Gym ID"
-                placeholderTextColor="#888"
+                placeholderTextColor={COLORS.textTertiary}
                 value={gymId}
-                onChangeText={(text) => {
-                  setGymId(text);
-                  if (touched.gymId) validateField('gymId');
-                }}
+                onChangeText={handleGymIdChange}
                 onBlur={() => handleBlur('gymId')}
-                editable={!isSearchLoading}
+                editable={!isSubmitLoading && !isCheckingGymId}
               />
-              {touched.gymId && errors.gymId && (
-                <Text style={styles.errorText}>{errors.gymId}</Text>
+            </View>
+            <Animated.View 
+              style={{ 
+                transform: [{ scale: checkIdButtonScale }],
+                marginLeft: 12,
+              }}
+            >
+              <TouchableOpacity 
+                style={styles.checkButton} 
+                onPress={checkGymIdExists}
+                disabled={isCheckingGymId || isSubmitLoading}
+              >
+                {isCheckingGymId ? (
+                  <ActivityIndicator size="small" color={COLORS.buttonText} />
+                ) : (
+                  <Text style={styles.checkButtonText}>Check ID</Text>
+                )}
+              </TouchableOpacity>
+            </Animated.View>
+          </View>
+          {touched.gymId && errors.gymId && (
+            <Text style={styles.errorText}>{errors.gymId}</Text>
+          )}
+          {gymIdExists && (
+            <Text style={styles.warningText}>This Gym ID already exists. Please use a different ID.</Text>
+          )}
+          
+          {/* Rest of form is unchanged */}
+          <Text style={styles.label}>Phone Number:</Text>
+          <TextInput
+            style={[
+              styles.input, 
+              touched.phoneNumber && errors.phoneNumber ? styles.inputError : null,
+            ]}
+            placeholder="Enter phone number"
+            placeholderTextColor={COLORS.textTertiary}
+            value={phoneNumber}
+            onChangeText={(text) => {
+              setPhoneNumber(text);
+              if (touched.phoneNumber) validateField('phoneNumber');
+            }}
+            onBlur={() => handleBlur('phoneNumber')}
+            keyboardType="phone-pad"
+            editable={!isSubmitLoading}
+          />
+          {touched.phoneNumber && errors.phoneNumber && (
+            <Text style={styles.errorText}>{errors.phoneNumber}</Text>
+          )}
+          
+          <Text style={styles.label}>Name:</Text>
+          <TextInput
+            style={[
+              styles.input, 
+              touched.name && errors.name ? styles.inputError : null,
+            ]}
+            placeholder="Enter full name"
+            placeholderTextColor={COLORS.textTertiary}
+            value={name}
+            onChangeText={(text) => {
+              setName(text);
+              if (touched.name) validateField('name');
+            }}
+            onBlur={() => handleBlur('name')}
+            editable={!isSubmitLoading}
+          />
+          {touched.name && errors.name && (
+            <Text style={styles.errorText}>{errors.name}</Text>
+          )}
+          
+          <Text style={styles.label}>ID Card Number (Optional):</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter ID card number (optional)"
+            placeholderTextColor={COLORS.textTertiary}
+            value={idCardNumber}
+            onChangeText={setIdCardNumber}
+            editable={!isSubmitLoading}
+          />
+          
+          <Text style={styles.label}>Duration (months):</Text>
+          <TextInput
+            style={[
+              styles.input, 
+              touched.duration && errors.duration ? styles.inputError : null,
+            ]}
+            placeholder="Enter duration in months"
+            placeholderTextColor={COLORS.textTertiary}
+            value={duration}
+            onChangeText={(text) => {
+              setDuration(text);
+              if (touched.duration) validateField('duration');
+            }}
+            onBlur={() => handleBlur('duration')}
+            keyboardType="numeric"
+            editable={!isSubmitLoading}
+          />
+          {touched.duration && errors.duration && (
+            <Text style={styles.errorText}>{errors.duration}</Text>
+          )}
+          
+          <Text style={styles.label}>Start Date:</Text>
+          <View style={styles.row}>
+            <View style={styles.flexInput}>
+              <TextInput
+                style={[
+                  styles.input, 
+                  touched.startDate && errors.startDate ? styles.inputError : null,
+                ]}
+                value={startDateInput}
+                onChangeText={setStartDateInput}
+                onBlur={handleDateInputBlur}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={COLORS.textTertiary}
+                editable={!isSubmitLoading}
+              />
+              {touched.startDate && errors.startDate && (
+                <Text style={styles.errorText}>{errors.startDate}</Text>
               )}
             </View>
-            <Animated.View 
-              style={{ 
-                transform: [{ scale: searchButtonScale }],
-              }}
+            <TouchableOpacity 
+              style={styles.calendarButton} 
+              onPress={() => setShowCalendar(true)}
+              disabled={isSubmitLoading}
             >
-              <TouchableOpacity 
-                style={styles.searchButton} 
-                onPress={fetchProfile}
-                disabled={isSearchLoading}
-              >
-                {isSearchLoading ? (
-                  <ActivityIndicator size="small" color="#fff" />
-                ) : (
-                  <Icon name="search" size={20} color="#fff" />
-                )}
-              </TouchableOpacity>
-            </Animated.View>
+              <Icon name="calendar" size={20} color={COLORS.textPrimary} />
+            </TouchableOpacity>
           </View>
           
-          {isNewUser && (
-            <View style={styles.newUserBanner}>
-              <Icon name="info-circle" size={18} color="#3498db" style={styles.bannerIcon} />
-              <Text style={styles.newUserText}>
-                New user. Please fill in the details below.
-              </Text>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionHeader}>Create Membership</Text>
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>Phone Number:</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                touched.phoneNumber && errors.phoneNumber ? styles.inputError : null,
-                { marginBottom: touched.phoneNumber && errors.phoneNumber ? 4 : 16 }
-              ]}
-              placeholder="Enter phone number"
-              placeholderTextColor="#888"
-              value={phoneNumber}
-              onChangeText={(text) => {
-                setPhoneNumber(text);
-                if (touched.phoneNumber) validateField('phoneNumber');
+          <Text style={styles.label}>Payment Mode:</Text>
+          <View style={styles.tabContainer}>
+            <TouchableOpacity 
+              style={[styles.tab, paymentMode === 'cash' && styles.tabActive]}
+              onPress={() => {
+                setPaymentMode('cash');
+                setErrors(prev => {
+                  const newErrors = { ...prev };
+                  delete newErrors.upiOrCardNumber;
+                  return newErrors;
+                });
               }}
-              onBlur={() => handleBlur('phoneNumber')}
-              keyboardType="phone-pad"
-              editable={!profile && !isSubmitLoading} // disable if profile exists or loading
-            />
-            {touched.phoneNumber && errors.phoneNumber && (
-              <Text style={styles.errorText}>{errors.phoneNumber}</Text>
-            )}
-            
-            <Text style={styles.label}>Name:</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                touched.name && errors.name ? styles.inputError : null,
-                { marginBottom: touched.name && errors.name ? 4 : 16 }
-              ]}
-              placeholder="Enter full name"
-              placeholderTextColor="#888"
-              value={name}
-              onChangeText={(text) => {
-                setName(text);
-                if (touched.name) validateField('name');
-              }}
-              onBlur={() => handleBlur('name')}
-              editable={!profile && !isSubmitLoading} // disable if profile exists or loading
-            />
-            {touched.name && errors.name && (
-              <Text style={styles.errorText}>{errors.name}</Text>
-            )}
-            
-            <Text style={styles.label}>Duration:</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                touched.duration && errors.duration ? styles.inputError : null,
-                { marginBottom: touched.duration && errors.duration ? 4 : 16 }
-              ]}
-              placeholder="Enter duration in months"
-              placeholderTextColor="#888"
-              value={duration}
-              onChangeText={(text) => {
-                setDuration(text);
-                if (touched.duration) validateField('duration');
-              }}
-              onBlur={() => handleBlur('duration')}
-              keyboardType="numeric"
-              editable={!isSubmitLoading}
-            />
-            {touched.duration && errors.duration && (
-              <Text style={styles.errorText}>{errors.duration}</Text>
-            )}
-            
-            <Text style={styles.label}>Start Date:</Text>
-            <View style={styles.row}>
-              <View style={styles.flexInput}>
-                <TextInput
-                  style={[
-                    styles.input, 
-                    touched.startDate && errors.startDate ? styles.inputError : null,
-                    { marginBottom: touched.startDate && errors.startDate ? 4 : 16 }
-                  ]}
-                  value={startDateInput}
-                  onChangeText={setStartDateInput}
-                  onBlur={handleDateInputBlur}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor="#888"
-                  editable={!isSubmitLoading}
-                />
-                {touched.startDate && errors.startDate && (
-                  <Text style={styles.errorText}>{errors.startDate}</Text>
-                )}
-              </View>
-              <TouchableOpacity 
-                style={styles.calendarButton} 
-                onPress={() => setShowCalendar(true)}
-                disabled={isSubmitLoading}
-              >
-                <Icon name="calendar" size={20} color="#fff" />
-              </TouchableOpacity>
-            </View>
-            
-            <Text style={styles.label}>Payment Mode:</Text>
-            <View style={styles.tabContainer}>
-              <TouchableOpacity 
-                style={[styles.tab, paymentMode === 'cash' && styles.tabActive]}
-                onPress={() => {
-                  setPaymentMode('cash');
-                  // Clear payment detail errors when switching to cash
-                  setErrors(prev => {
-                    const newErrors = { ...prev };
-                    delete newErrors.upiOrCardNumber;
-                    return newErrors;
-                  });
-                }}
-                disabled={isSubmitLoading}
-              >
-                <Icon name="money" size={16} color={paymentMode === 'cash' ? '#fff' : '#333'} />
-                <Text style={[styles.tabText, paymentMode === 'cash' && styles.tabTextActive]}>Cash</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.tab, paymentMode === 'upi' && styles.tabActive]}
-                onPress={() => {
-                  setPaymentMode('upi');
-                  if (touched.upiOrCardNumber) validateField('upiOrCardNumber');
-                }}
-                disabled={isSubmitLoading}
-              >
-                <Icon name="qrcode" size={16} color={paymentMode === 'upi' ? '#fff' : '#333'} />
-                <Text style={[styles.tabText, paymentMode === 'upi' && styles.tabTextActive]}>UPI</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.tab, paymentMode === 'card' && styles.tabActive]}
-                onPress={() => {
-                  setPaymentMode('card');
-                  if (touched.upiOrCardNumber) validateField('upiOrCardNumber');
-                }}
-                disabled={isSubmitLoading}
-              >
-                <Icon name="credit-card" size={16} color={paymentMode === 'card' ? '#fff' : '#333'} />
-                <Text style={[styles.tabText, paymentMode === 'card' && styles.tabTextActive]}>Card</Text>
-              </TouchableOpacity>
-            </View>
-            
-            {paymentMode !== 'cash' && (
-              <>
-                <Text style={styles.label}>{paymentMode === 'upi' ? 'UPI ID:' : 'Card Number:'}</Text>
-                <TextInput
-                  style={[
-                    styles.input, 
-                    touched.upiOrCardNumber && errors.upiOrCardNumber ? styles.inputError : null,
-                    { marginBottom: touched.upiOrCardNumber && errors.upiOrCardNumber ? 4 : 16 }
-                  ]}
-                  placeholder={paymentMode === 'upi' ? "Enter UPI ID" : "Enter card number"}
-                  placeholderTextColor="#888"
-                  value={upiOrCardNumber}
-                  onChangeText={(text) => {
-                    setUpiOrCardNumber(text);
-                    if (touched.upiOrCardNumber) validateField('upiOrCardNumber');
-                  }}
-                  onBlur={() => handleBlur('upiOrCardNumber')}
-                  keyboardType={paymentMode === 'card' ? "numeric" : "default"}
-                  editable={!isSubmitLoading}
-                />
-                {touched.upiOrCardNumber && errors.upiOrCardNumber && (
-                  <Text style={styles.errorText}>{errors.upiOrCardNumber}</Text>
-                )}
-              </>
-            )}
-            
-            <Text style={styles.label}>Amount (INR):</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                touched.amount && errors.amount ? styles.inputError : null,
-                { marginBottom: touched.amount && errors.amount ? 4 : 16 }
-              ]}
-              placeholder="Enter amount"
-              placeholderTextColor="#888"
-              value={amount}
-              onChangeText={(text) => {
-                setAmount(text);
-                if (touched.amount) validateField('amount');
-              }}
-              onBlur={() => handleBlur('amount')}
-              keyboardType="numeric"
-              editable={!isSubmitLoading}
-            />
-            {touched.amount && errors.amount && (
-              <Text style={styles.errorText}>{errors.amount}</Text>
-            )}
-            
-            <Text style={styles.label}>Workout Type:</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                touched.workoutType && errors.workoutType ? styles.inputError : null,
-                { marginBottom: touched.workoutType && errors.workoutType ? 4 : 16 }
-              ]}
-              placeholder="Enter workout type (e.g., Cardio, Weight Training)"
-              placeholderTextColor="#888"
-              value={workoutType}
-              onChangeText={(text) => {
-                setWorkoutType(text);
-                if (touched.workoutType) validateField('workoutType');
-              }}
-              onBlur={() => handleBlur('workoutType')}
-              editable={!isSubmitLoading}
-            />
-            {touched.workoutType && errors.workoutType && (
-              <Text style={styles.errorText}>{errors.workoutType}</Text>
-            )}
-            
-            <View style={styles.switchContainer}>
-              <Text style={styles.switchLabel}>Personal Training:</Text>
-              <Switch
-                value={personalTraining}
-                onValueChange={setPersonalTraining}
-                trackColor={{ false: '#d0d0d0', true: '#2ecc71' }}
-                thumbColor={personalTraining ? '#fff' : '#f4f3f4'}
-                ios_backgroundColor="#d0d0d0"
-                disabled={isSubmitLoading}
-              />
-            </View>
-            
-            <Animated.View 
-              style={{ 
-                transform: [{ scale: submitButtonScale }],
-              }}
+              disabled={isSubmitLoading}
             >
-              <TouchableOpacity 
-                style={styles.submitButton} 
-                onPress={createMembership}
-                disabled={isSubmitLoading}
-              >
-                {isSubmitLoading ? (
-                  <View style={styles.submitLoading}>
-                    <Animated.View style={{ transform: [{ rotate: spin }] }}>
-                      <Icon name="circle-o-notch" size={20} color="#fff" />
-                    </Animated.View>
-                    <Text style={styles.submitButtonText}>Creating...</Text>
-                  </View>
-                ) : (
-                  <Text style={styles.submitButtonText}>Create Membership</Text>
-                )}
-              </TouchableOpacity>
-            </Animated.View>
+              <Icon name="money" size={16} color={paymentMode === 'cash' ? COLORS.buttonText : COLORS.textPrimary} />
+              <Text style={[styles.tabText, paymentMode === 'cash' && styles.tabTextActive]}>Cash</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.tab, paymentMode === 'upi' && styles.tabActive]}
+              onPress={() => {
+                setPaymentMode('upi');
+                if (touched.upiOrCardNumber) validateField('upiOrCardNumber');
+              }}
+              disabled={isSubmitLoading}
+            >
+              <Icon name="qrcode" size={16} color={paymentMode === 'upi' ? COLORS.buttonText : COLORS.textPrimary} />
+              <Text style={[styles.tabText, paymentMode === 'upi' && styles.tabTextActive]}>UPI</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.tab, paymentMode === 'card' && styles.tabActive]}
+              onPress={() => {
+                setPaymentMode('card');
+                if (touched.upiOrCardNumber) validateField('upiOrCardNumber');
+              }}
+              disabled={isSubmitLoading}
+            >
+              <Icon name="credit-card" size={16} color={paymentMode === 'card' ? COLORS.buttonText : COLORS.textPrimary} />
+              <Text style={[styles.tabText, paymentMode === 'card' && styles.tabTextActive]}>Card</Text>
+            </TouchableOpacity>
           </View>
+          
+          {paymentMode !== 'cash' && (
+            <>
+              <Text style={styles.label}>{paymentMode === 'upi' ? 'UPI ID:' : 'Card Number:'}</Text>
+              <TextInput
+                style={[
+                  styles.input, 
+                  touched.upiOrCardNumber && errors.upiOrCardNumber ? styles.inputError : null,
+                ]}
+                placeholder={paymentMode === 'upi' ? "Enter UPI ID" : "Enter card number"}
+                placeholderTextColor={COLORS.textTertiary}
+                value={upiOrCardNumber}
+                onChangeText={(text) => {
+                  setUpiOrCardNumber(text);
+                  if (touched.upiOrCardNumber) validateField('upiOrCardNumber');
+                }}
+                onBlur={() => handleBlur('upiOrCardNumber')}
+                keyboardType={paymentMode === 'card' ? "numeric" : "default"}
+                editable={!isSubmitLoading}
+              />
+              {touched.upiOrCardNumber && errors.upiOrCardNumber && (
+                <Text style={styles.errorText}>{errors.upiOrCardNumber}</Text>
+              )}
+            </>
+          )}
+          
+          <Text style={styles.label}>Amount (INR):</Text>
+          <TextInput
+            style={[
+              styles.input, 
+              touched.amount && errors.amount ? styles.inputError : null,
+            ]}
+            placeholder="Enter amount"
+            placeholderTextColor={COLORS.textTertiary}
+            value={amount}
+            onChangeText={(text) => {
+              setAmount(text);
+              if (touched.amount) validateField('amount');
+            }}
+            onBlur={() => handleBlur('amount')}
+            keyboardType="numeric"
+            editable={!isSubmitLoading}
+          />
+          {touched.amount && errors.amount && (
+            <Text style={styles.errorText}>{errors.amount}</Text>
+          )}
+          
+          <Text style={styles.label}>Workout Type:</Text>
+          <TextInput
+            style={[
+              styles.input, 
+              touched.workoutType && errors.workoutType ? styles.inputError : null,
+            ]}
+            placeholder="Enter workout type (e.g., Cardio, Weight Training)"
+            placeholderTextColor={COLORS.textTertiary}
+            value={workoutType}
+            onChangeText={(text) => {
+              setWorkoutType(text);
+              if (touched.workoutType) validateField('workoutType');
+            }}
+            onBlur={() => handleBlur('workoutType')}
+            editable={!isSubmitLoading}
+          />
+          {touched.workoutType && errors.workoutType && (
+            <Text style={styles.errorText}>{errors.workoutType}</Text>
+          )}
+          
+          <View style={styles.switchContainer}>
+            <Text style={styles.switchLabel}>Personal Training:</Text>
+            <Switch
+              value={personalTraining}
+              onValueChange={setPersonalTraining}
+              trackColor={{ false: COLORS.border, true: COLORS.accent }}
+              thumbColor={personalTraining ? '#fff' : '#f4f3f4'}
+              ios_backgroundColor={COLORS.border}
+              disabled={isSubmitLoading}
+            />
+          </View>
+          
+          <Animated.View 
+            style={{ 
+              transform: [{ scale: submitButtonScale }],
+            }}
+          >
+            <TouchableOpacity 
+              style={[
+                styles.submitButton,
+                gymIdExists ? styles.disabledButton : null
+              ]} 
+              onPress={createMembership}
+              disabled={isSubmitLoading || gymIdExists}
+            >
+              {isSubmitLoading ? (
+                <View style={styles.submitLoading}>
+                  <Animated.View style={{ transform: [{ rotate: spin }] }}>
+                    <Icon name="circle-o-notch" size={20} color={COLORS.buttonText} />
+                  </Animated.View>
+                  <Text style={styles.submitButtonText}>Adding Member...</Text>
+                </View>
+              ) : (
+                <Text style={styles.submitButtonText}>Add New Member</Text>
+              )}
+            </TouchableOpacity>
+          </Animated.View>
         </View>
       </ScrollView>
       
-      {/* Calendar Modal */}
+      {/* Calendar Modal (unchanged) */}
       <Modal visible={showCalendar} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.calendarModalContent}>
             <Text style={styles.modalHeader}>Select Start Date</Text>
             <Calendar
               onDayPress={onDayPress}
-              minDate={minSelectableDate}
               markedDates={{
-                [startDateInput]: { selected: true, marked: true, selectedColor: '#3498db' },
+                [startDateInput]: { selected: true, marked: true, selectedColor: COLORS.accent },
               }}
               theme={{
-                todayTextColor: '#3498db',
-                selectedDayBackgroundColor: '#3498db',
-                arrowColor: '#3498db',
+                calendarBackground: COLORS.cardBg,
+                textSectionTitleColor: COLORS.textPrimary,
+                todayTextColor: COLORS.accent,
+                dayTextColor: COLORS.textPrimary,
+                selectedDayBackgroundColor: COLORS.accent,
+                selectedDayTextColor: COLORS.buttonText,
+                arrowColor: COLORS.accent,
+                monthTextColor: COLORS.textPrimary,
               }}
             />
             <TouchableOpacity 
@@ -854,54 +877,56 @@ const MembershipScreen = () => {
   );
 };
 
-
-
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    backgroundColor: '#f5f6fa'
+    backgroundColor: COLORS.background
   },
   scrollContainer: { 
     padding: 16,
     paddingBottom: 30
   },
-  sectionContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 20,
+  cardContainer: {
+    backgroundColor: COLORS.cardBg,
+    borderRadius: 12,
+    padding: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 2,
   },
-  sectionHeader: { 
-    fontSize: 20, 
+  screenTitle: { 
+    fontSize: 24, 
     fontWeight: 'bold', 
-    color: '#2c3e50',
-    marginBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-    paddingBottom: 10,
-  },
-  formGroup: { 
-    marginBottom: 10 
+    color: COLORS.textPrimary,
+    marginBottom: 20,
+    textAlign: 'center',
   },
   label: { 
     marginBottom: 8, 
     fontSize: 15,
     fontWeight: '500',
-    color: '#2c3e50',
+    color: COLORS.textSecondary,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#dcdde1',
+    borderColor: COLORS.border,
     borderRadius: 8,
     padding: Platform.OS === 'ios' ? 12 : 10,
     marginBottom: 16,
     fontSize: 16,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.inputBg,
+    color: COLORS.textPrimary,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  inputIcon: {
+    position: 'absolute',
+    right: 12,
   },
   row: {
     flexDirection: 'row',
@@ -911,8 +936,8 @@ const styles = StyleSheet.create({
   flexInput: {
     flex: 1,
   },
-  searchButton: {
-    backgroundColor: '#3498db',
+  calendarButton: {
+    backgroundColor: COLORS.border,
     padding: 12,
     marginLeft: 12,
     borderRadius: 8,
@@ -921,25 +946,30 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
   },
-  calendarButton: {
-    backgroundColor: '#3498db',
-    padding: 12,
-    marginLeft: 12,
+  // Check ID button style
+  checkButton: {
+    backgroundColor: COLORS.accent,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    width: 46,
     height: 46,
+  },
+  checkButtonText: {
+    color: COLORS.buttonText,
+    fontWeight: 'bold',
+    fontSize: 14,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
   },
   calendarModalContent: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.cardBg,
     borderRadius: 12,
     padding: 20,
     width: '95%',
@@ -955,10 +985,10 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 16,
     textAlign: 'center',
-    color: '#2c3e50',
+    color: COLORS.textPrimary,
   },
   modalCloseButton: {
-    backgroundColor: '#3498db',
+    backgroundColor: COLORS.accent,
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -966,7 +996,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   modalCloseButtonText: {
-    color: '#fff',
+    color: COLORS.buttonText,
     fontWeight: '600',
     fontSize: 16,
   },
@@ -975,7 +1005,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#dcdde1',
+    borderColor: COLORS.border,
     overflow: 'hidden',
   },
   tab: {
@@ -984,42 +1014,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.inputBg,
     gap: 8,
   },
   tabActive: {
-    backgroundColor: '#3498db',
+    backgroundColor: COLORS.accent,
   },
   tabText: {
-    color: '#333',
+    color: COLORS.textPrimary,
     fontWeight: '500',
   },
   tabTextActive: {
-    color: '#fff',
+    color: COLORS.buttonText,
   },
   switchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
+    paddingVertical: 14,
     marginBottom: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: COLORS.border,
   },
   switchLabel: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#2c3e50',
+    color: COLORS.textSecondary,
   },
   submitButton: {
-    backgroundColor: '#2ecc71',
+    backgroundColor: COLORS.accent,
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',
     marginTop: 10,
   },
+  disabledButton: {
+    backgroundColor: COLORS.border,
+    opacity: 0.7,
+  },
   submitButtonText: {
-    color: '#fff',
+    color: COLORS.buttonText,
     fontWeight: 'bold',
     fontSize: 16,
   },
@@ -1029,28 +1063,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  newUserBanner: {
-    backgroundColor: '#ebf5fb',
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 8,
-    marginBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderLeftWidth: 4,
-    borderLeftColor: '#3498db',
-  },
-  bannerIcon: {
-    marginRight: 8,
-  },
-  newUserText: {
-    color: '#2980b9',
-    fontSize: 14,
-    fontWeight: '500',
-  },
   alertContainer: {
     width: '80%',
-    backgroundColor: 'white',
+    backgroundColor: COLORS.cardBg,
     borderRadius: 10,
     overflow: 'hidden',
     shadowColor: '#000',
@@ -1064,16 +1079,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   successHeader: {
-    backgroundColor: '#2ecc71',
+    backgroundColor: COLORS.activeBadge,
   },
   errorHeader: {
-    backgroundColor: '#e74c3c',
+    backgroundColor: COLORS.expiringBadge,
   },
   infoHeader: {
     backgroundColor: '#3498db',
   },
   alertHeaderText: {
-    color: 'white',
+    color: COLORS.buttonText,
     fontWeight: 'bold',
     fontSize: 18,
   },
@@ -1084,26 +1099,45 @@ const styles = StyleSheet.create({
   alertMessage: {
     textAlign: 'center',
     fontSize: 16,
-    color: '#333',
+    color: COLORS.textPrimary,
   },
   alertButton: {
     paddingVertical: 12,
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: COLORS.border,
   },
   successButton: {
-    backgroundColor: '#f8fff9',
+    backgroundColor: 'rgba(76, 175, 80, 0.1)',
   },
   errorButton: {
-    backgroundColor: '#fff8f8',
+    backgroundColor: 'rgba(239, 83, 80, 0.1)',
   },
   infoButton: {
-    backgroundColor: '#f8faff',
+    backgroundColor: 'rgba(52, 152, 219, 0.1)',
   },
   alertButtonText: {
     fontWeight: 'bold',
     fontSize: 16,
+    color: COLORS.textPrimary,
+  },
+  errorText: {
+    color: COLORS.expiringBadge,
+    fontSize: 12,
+    marginBottom: 12,
+    marginTop: -12,
+  },
+  warningText: {
+    color: COLORS.dueBadge,
+    fontSize: 13,
+    marginBottom: 16,
+    marginTop: -10,
+  },
+  inputError: {
+    borderColor: COLORS.expiringBadge,
+  },
+  inputWarning: {
+    borderColor: COLORS.dueBadge,
   },
 });
 

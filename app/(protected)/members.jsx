@@ -1,5 +1,6 @@
 import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
-import { SafeAreaView } from 'react-native';
+import { SafeAreaView, Platform, StatusBar, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ActiveMembers from '../../components/active';
 import InactiveMembers from '../../components/inactive';
 import ExpiringMembers from '../../components/expire';
@@ -7,8 +8,14 @@ import ExpiringMembers from '../../components/expire';
 const Tab = createMaterialTopTabNavigator();
 
 export default function MyTabs() {
+  const insets = useSafeAreaInsets();
+  
   return (
-    <SafeAreaView style={{ flex: 1 }}>
+    <View style={{ 
+      flex: 1, 
+      paddingTop: Platform.OS === 'ios' ? insets.top : StatusBar.currentHeight,
+      backgroundColor: '#0E121A'
+    }}>
       <Tab.Navigator
         screenOptions={{
           tabBarStyle: { 
@@ -34,6 +41,6 @@ export default function MyTabs() {
         <Tab.Screen name="Expiring" component={ExpiringMembers} />
         <Tab.Screen name="Inactive" component={InactiveMembers} />
       </Tab.Navigator>
-    </SafeAreaView>
+    </View>
   );
 }
