@@ -49,7 +49,7 @@ export default function ProtectedLayout() {
       <Tabs.Screen
         name="dashboard"
         options={{
-          headerShown:true,
+          headerShown:false,
           title: 'Dashboard',
           tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
         }}

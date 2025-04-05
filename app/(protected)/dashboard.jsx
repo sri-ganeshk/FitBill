@@ -1,156 +1,288 @@
-import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
-import { Card, Text, Button, Surface } from 'react-native-paper';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
+import { Text, Surface, Divider } from 'react-native-paper';
 import { Link } from 'expo-router';
-import { Users, TrendingUp, CircleAlert as AlertCircle } from 'lucide-react-native';
+import { Users, Search, UserPlus, Clock, Calendar, TrendingUp, Repeat, Plus } from 'lucide-react-native';
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import { useAuthStore } from "@/store/auth";
+import axios from 'axios';
 
 export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
-  const apiUrl = process.env.EXPO_PUBLIC_API_URL
-
-  const [stats, setStats] = useState({
-    totalMembers: 0,
-    expiringCount: 0,
-    revenueThisMonth: 0,
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+  const currentDate = new Date("2025-04-05");
+  
+  const [dashboardData, setDashboardData] = useState({
+    gym_owner: {
+      name: "",
+      gym_name: ""
+    },
+    active_members: 0,
+    inactive_members: 0,
+    expiring_memberships: 0,
+    today_transactions: {
+      count: 0,
+      revenue: 0,
+      transactions: []
+    }
   });
   
-  const [loading, setLoading] = useState(true);
+  // Hardcoded data for demonstration (to be replaced with real API data)
+  const hardcodedData = {
+    monthly_revenue: 45000,
+    last_month_expenses: 28000,
+    current_month_expenses: 25000,
+    expense_percentage: -10.7 // Percentage decrease from last month
+  };
   
-  // Function to format number to K, M, B format
-  const formatNumber = (num) => {
-    if (num >= 1000000000) {
-      return (num / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B';
+  // Fetch dashboard data from API
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      // Fix: Use template literal properly with ${apiUrl} variable
+      const response = await axios.get(`${apiUrl}/dashboard`, {
+        headers: {
+          Authorization: `Bearer ${user.token}`
+        }
+      });
+        
+      setDashboardData(response.data);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching dashboard data:', err);
+      setError('Failed to load dashboard data. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    if (num >= 1000000) {
-      return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
-    }
-    if (num >= 1000) {
-      return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-    }
-    return num;
   };
   
   useEffect(() => {
-    async function fetchStats() {
-      setLoading(true);
-      try {
-        const revenueResponse = await axios.get(`${apiUrl}/revenue`,{
-          headers: {
-            authorization : `Bearer ${user.token}`
-          }
-        });
-        const membersResponse = await axios.get(`${apiUrl}/total_active_count`,{
-          headers: {
-            authorization : `Bearer ${user.token}`
-          }
-        });
-        const expiringResponse = await axios.get(`${apiUrl}/expiring_memberships_count`,{
-          headers: {
-            authorization : `Bearer ${user.token}`  
-          }
-        })
-        
-        setStats({
-          totalMembers: membersResponse.data.total_active_count,
-          expiringCount: expiringResponse.data.count,
-          revenueThisMonth: revenueResponse.data.total_revenue,
-        });
-      } catch (error) {
-        console.error('Error fetching stats:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchStats();
-  }, []);
+    fetchDashboardData();
+  }, [apiUrl, user.token]);
+  
+  // Get time of day for greeting
+  const getGreeting = () => {
+    const hour = currentDate.getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
+  };
+  
+  // Format transaction date
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    const hours = date.getHours();
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const hour12 = hours % 12 || 12;
+    
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = monthNames[date.getMonth()];
+    const day = date.getDate();
+    const year = date.getFullYear();
+    
+    return `${hour12}:${minutes} ${ampm}, ${month} ${day}, ${year}`;
+  };
+
+  // Get current month name
+  const getCurrentMonth = () => {
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return monthNames[currentDate.getMonth()];
+  }
+
+  // Get previous month name
+  const getPreviousMonth = () => {
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const prevMonthIndex = currentDate.getMonth() === 0 ? 11 : currentDate.getMonth() - 1;
+    return monthNames[prevMonthIndex];
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#8BDB81" />
+        <Text style={styles.loadingText}>Loading dashboard...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorText}>{error}</Text>
+        <TouchableOpacity 
+          style={styles.retryButton}
+          onPress={() => {
+            fetchDashboardData();
+          }}
+        >
+          <Text style={styles.retryButtonText}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.container}>
-      <Text variant="headlineMedium" style={styles.welcomeText}>
-        Welcome Back
-      </Text>
+      <View style={styles.titleContainer}>
+        <Text style={styles.title}>{dashboardData.gym_owner.gym_name || "VR Fitness"}</Text>
+      </View>
       
-      <View style={styles.statsContainer}>
-        <Surface style={styles.statCard}>
-          <Users size={32} color="#007bff" />
-          <Text variant="titleMedium" style={styles.statTitle}>Total Members</Text>
-          {loading ? (
-            <ActivityIndicator size="large" color="#007bff" style={styles.loader} />
-          ) : (
-            <Text variant="displaySmall" style={styles.statNumber}>
-              {formatNumber(stats.totalMembers)}
-            </Text>
-          )}
-        </Surface>
-
-        <Surface style={styles.statCard}>
-          <AlertCircle size={32} color="#ffcc00" />
-          <Text variant="titleMedium" style={styles.statTitle}>Expiring Soon</Text>
-          {loading ? (
-            <ActivityIndicator size="large" color="#ffcc00" style={styles.loader} />
-          ) : (
-            <Text variant="displaySmall" style={styles.statNumber}>
-              {stats.expiringCount}
-            </Text>
-          )}
-        </Surface>
-
-        <Surface style={styles.statCard}>
-          <TrendingUp size={32} color="#28a745" />
-          <Text variant="titleMedium" style={styles.statTitle}>Revenue</Text>
-          {loading ? (
-            <ActivityIndicator size="large" color="#28a745" style={styles.loader} />
-          ) : (
-            <Text variant="displaySmall" style={styles.statNumber}>
-              ₹{formatNumber(stats.revenueThisMonth)}
-            </Text>
-          )}
+      <View style={styles.headerContainer}>
+        <View>
+          <Text style={styles.welcomeText}>{getGreeting()},</Text>
+          <Text style={styles.ownerName}>{dashboardData.gym_owner.name || "Venkat"}</Text>
+        </View>
+        
+        <View style={styles.dateContainer}>
+          <Calendar size={18} color="#AAAAAA" />
+          <Text style={styles.dateText}>{currentDate.toLocaleDateString()}</Text>
+        </View>
+      </View>
+      
+      <View style={styles.statsCardContainer}>
+        <Surface style={styles.statsCard}>
+          <View style={styles.statItem}>
+            <View style={[styles.iconBadge, styles.dueBadge]}>
+              <Repeat size={24} color="#121212" />
+            </View>
+            <View style={styles.statContent}>
+              <Text style={styles.statNumber}>{dashboardData.inactive_members}</Text>
+              <Text style={styles.statText}>Due</Text>
+            </View>
+          </View>
+          
+          <Divider style={styles.statDivider} />
+          
+          <View style={styles.statItem}>
+            <View style={[styles.iconBadge, styles.expiringBadge]}>
+              <Clock size={24} color="#121212" />
+            </View>
+            <View style={styles.statContent}>
+              <Text style={styles.statNumber}>{dashboardData.expiring_memberships}</Text>
+              <Text style={styles.statText}>Expiring</Text>
+            </View>
+          </View>
+          
+          <Divider style={styles.statDivider} />
+          
+          <View style={styles.statItem}>
+            <View style={[styles.iconBadge, styles.activeBadge]}>
+              <Users size={24} color="#121212" />
+            </View>
+            <View style={styles.statContent}>
+              <Text style={styles.statNumber}>{dashboardData.active_members}</Text>
+              <Text style={styles.statText}>Active</Text>
+            </View>
+          </View>
         </Surface>
       </View>
-
-      <View style={styles.actionsContainer}>
-        <Link href="/(protected)/add-membership" asChild>
-          <Button 
-            mode="contained" 
-            style={styles.actionButton}
-            contentStyle={styles.actionButtonContent}
-          >
-            Add New Member
-          </Button>
-        </Link>
-
-        <Link href="/(protected)/members" asChild>
-          <Button 
-            mode="outlined" 
-            style={styles.actionButton}
-            contentStyle={styles.actionButtonContent}
-          >
-            View All Members
-          </Button>
-        </Link>
+      
+      <View style={styles.actionButtonsContainer}>
+        <TouchableOpacity style={styles.actionButton}>
+          <UserPlus size={22} color="#FFFFFF" />
+          <Text style={styles.actionButtonText}>Add Member</Text>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.actionButton}>
+          <Search size={22} color="#FFFFFF" />
+          <Text style={styles.actionButtonText}>Search</Text>
+        </TouchableOpacity>
       </View>
-
-      <Card style={styles.expiringCard}>
-        <Card.Content>
-          <Text variant="titleLarge" style={styles.cardTitle}>
-            Expiring This Week
+      
+      <View style={styles.financeContainer}>
+        <View style={styles.financeCard}>
+          <View style={styles.financeHeader}>
+            <Text style={styles.financeTitle}>{getCurrentMonth()} Revenue</Text>
+            <TrendingUp size={18} color="#8BDB81" />
+          </View>
+          <Text style={styles.financeAmount}>₹{hardcodedData.monthly_revenue.toLocaleString()}</Text>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, styles.incomeFill]} />
+          </View>
+          <Text style={styles.transactionCount}>
+            {dashboardData.today_transactions.count} transactions this month
           </Text>
-          {loading ? (
-            <ActivityIndicator size="small" color="#007bff" style={{marginVertical: 10}} />
-          ) : (
-            <Text variant="bodyMedium" style={styles.cardDescription}>
-              {stats.expiringCount} members need to renew their membership this week.
+        </View>
+        
+        <View style={styles.financeCard}>
+          <View style={styles.financeHeader}>
+            <Text style={styles.financeTitle}>Expenses</Text>
+            <TouchableOpacity style={styles.addExpenseButton}>
+              <Plus size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.financeAmount}>₹{hardcodedData.current_month_expenses.toLocaleString()}</Text>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, styles.expenseFill, { width: '75%' }]} />
+          </View>
+          <View style={styles.expenseComparisonContainer}>
+            <Text style={styles.expenseComparisonText}>
+              {hardcodedData.expense_percentage < 0 ? (
+                <Text style={styles.expenseDecrease}>{hardcodedData.expense_percentage}%</Text>
+              ) : (
+                <Text style={styles.expenseIncrease}>+{hardcodedData.expense_percentage}%</Text>
+              )} vs {getPreviousMonth()}
             </Text>
-          )}
-        </Card.Content>
-        <Card.Actions>
-          <Link href="/members" asChild>
-            <Button mode="contained-tonal">View All</Button>
-          </Link>
-        </Card.Actions>
-      </Card>
+          </View>
+        </View>
+      </View>
+      
+      <View style={styles.transactionsHeaderContainer}>
+        <Text style={styles.sectionTitle}>
+          Recent Transactions
+        </Text>
+        <TouchableOpacity style={styles.viewAllButton}>
+          <Text style={styles.viewAllText}>View All</Text>
+        </TouchableOpacity>
+      </View>
+      
+      {dashboardData.today_transactions.transactions && 
+       dashboardData.today_transactions.transactions.length > 0 ? (
+        dashboardData.today_transactions.transactions.map((transaction, index) => (
+          <Surface key={index} style={styles.transactionCard}>
+            <View style={styles.transactionTop}>
+              <View style={styles.transactionNameContainer}>
+                <Text style={styles.transactionName}>
+                  {transaction.customer_name}
+                </Text>
+                <View style={styles.paymentTagContainer}>
+                  <Text style={styles.paymentTag}>
+                    {transaction.payment_mode}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.transactionAmount}>
+                ₹{transaction.amount}
+              </Text>
+            </View>
+            
+            <View style={styles.transactionBottom}>
+              <View style={styles.transactionInfo}>
+                <Text style={styles.transactionLabel}>Plan:</Text>
+                <Text style={styles.transactionValue}>{transaction.workout_type}</Text>
+              </View>
+              
+              <View style={styles.transactionInfo}>
+                <Text style={styles.transactionLabel}>Gym ID:</Text>
+                <Text style={styles.transactionValue}>{transaction.customer_gym_id}</Text>
+              </View>
+              
+              <View style={styles.transactionInfo}>
+                <Text style={styles.transactionLabel}>Date:</Text>
+                <Text style={styles.transactionValue}>{formatDate(transaction.bill_date)}</Text>
+              </View>
+            </View>
+          </Surface>
+        ))
+      ) : (
+        <View style={styles.noTransactionsContainer}>
+          <Text style={styles.noTransactionsText}>No transactions today</Text>
+        </View>
+      )}
+      
+      <View style={styles.spacer} />
     </ScrollView>
   );
 }
@@ -158,63 +290,336 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: '#121212',
   },
-  welcomeText: {
-    padding: 16,
-    fontFamily: 'Inter-Bold',
-    color: '#007bff',
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 16,
-    flexWrap: 'wrap',
-  },
-  statCard: {
-    width: '30%',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    backgroundColor: '#f0f8ff',
-    elevation: 2,
-    minHeight: 140,
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: '#121212',
     justifyContent: 'center',
+    alignItems: 'center',
   },
-  statTitle: {
-    marginTop: 8,
+  loadingText: {
+    color: '#FFFFFF',
+    marginTop: 16,
+    fontSize: 16,
+  },
+  errorContainer: {
+    flex: 1,
+    backgroundColor: '#121212',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  errorText: {
+    color: '#F67361',
+    fontSize: 16,
     textAlign: 'center',
-    color: '#666',
-    fontFamily: 'Inter-Regular',
+    marginBottom: 20,
   },
-  statNumber: {
-    color: '#1a1a1a',
-    fontFamily: 'Inter-Bold',
-  },
-  loader: {
-    marginVertical: 8,
-  },
-  actionsContainer: {
-    padding: 16,
-    gap: 12,
-  },
-  actionButton: {
+  retryButton: {
+    backgroundColor: '#333333',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
     borderRadius: 8,
   },
-  actionButtonContent: {
-    height: 48,
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
-  expiringCard: {
-    margin: 16,
+  titleContainer: {
+    alignItems: 'center',
+    paddingTop: 50,
+    paddingBottom: 10,
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    marginBottom: 10,
+  },
+  welcomeText: {
+    fontSize: 18,
+    color: '#AAAAAA',
+    fontWeight: '400',
+  },
+  ownerName: {
+    fontSize: 22,
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  dateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  dateText: {
+    fontSize: 14,
+    color: '#AAAAAA',
+    marginLeft: 6,
+  },
+  
+  // Stats cards
+  statsCardContainer: {
+    paddingHorizontal: 20,
+    marginVertical: 10,
+  },
+  statsCard: {
+    backgroundColor: '#1E1E1E',
+    borderRadius: 16,
+    padding: 15,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    elevation: 4,
+  },
+  statItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  iconBadge: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  dueBadge: {
+    backgroundColor: '#FAC054', 
+  },
+  expiringBadge: {
+    backgroundColor: '#F67361',
+  },
+  activeBadge: {
+    backgroundColor: '#8BDB81',
+  },
+  statContent: {
+    alignItems: 'center',
+  },
+  statNumber: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  statText: {
+    fontSize: 16,
+    color: '#AAAAAA',
+    marginTop: 2,
+  },
+  statDivider: {
+    height: '80%',
+    width: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    alignSelf: 'center',
+  },
+  
+  // Action buttons
+  actionButtonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginTop: 15,
+  },
+  actionButton: {
+    backgroundColor: '#333333',
     borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flex: 0.48,
+  },
+  actionButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '500',
+    marginLeft: 8,
+  },
+  
+  // Finance section
+  financeContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginTop: 25,
+    marginBottom: 15,
+  },
+  financeCard: {
+    width: '48%',
+    backgroundColor: '#1E1E1E',
+    borderRadius: 16,
+    padding: 16,
+    elevation: 4,
+  },
+  financeHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  financeTitle: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#AAAAAA',
+  },
+  addExpenseButton: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: 'rgba(246, 115, 97, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  financeAmount: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginBottom: 12,
+  },
+  progressBar: {
+    height: 8,
+    backgroundColor: '#333333',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  incomeFill: {
+    backgroundColor: '#8BDB81',
+    width: '100%',
+  },
+  expenseFill: {
+    backgroundColor: '#F67361',
+  },
+  transactionCount: {
+    fontSize: 14,
+    color: '#AAAAAA',
+    marginTop: 8,
+  },
+  expenseComparisonContainer: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  expenseComparisonText: {
+    fontSize: 14,
+    color: '#AAAAAA',
+  },
+  expenseDecrease: {
+    color: '#8BDB81',
+    fontWeight: '600',
+  },
+  expenseIncrease: {
+    color: '#F67361',
+    fontWeight: '600',
+  },
+  
+  // Transactions section
+  transactionsHeaderContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  viewAllButton: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  viewAllText: {
+    color: '#AAAAAA',
+    fontSize: 14,
+  },
+  transactionCard: {
+    marginHorizontal: 20,
+    marginBottom: 12,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: '#1E1E1E',
     elevation: 2,
   },
-  cardTitle: {
-    marginBottom: 8,
-    fontFamily: 'Inter-Bold',
+  transactionTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
   },
-  cardDescription: {
-    color: '#666',
-    fontFamily: 'Inter-Regular',
+  transactionNameContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
+  transactionName: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
+    marginRight: 8,
+  },
+  paymentTagContainer: {
+    backgroundColor: 'rgba(139, 219, 129, 0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  paymentTag: {
+    color: '#8BDB81',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  transactionAmount: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 18,
+  },
+  transactionBottom: {
+    flexDirection: 'column',
+    gap: 6,
+  },
+  transactionInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  transactionLabel: {
+    color: '#888888',
+    fontSize: 14,
+    width: 60,
+  },
+  transactionValue: {
+    color: '#CCCCCC',
+    fontSize: 14,
+  },
+  noTransactionsContainer: {
+    backgroundColor: '#1E1E1E',
+    borderRadius: 16,
+    padding: 30,
+    margin: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noTransactionsText: {
+    color: '#888888',
+    fontSize: 16,
+  },
+  spacer: {
+    height: 30,
+  }
 });

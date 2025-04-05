@@ -1,16 +1,34 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/store/auth";
 import axios from "axios";
-import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Linking, ScrollView } from "react-native";
+import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Linking, ScrollView, RefreshControl } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+
+// Updated colors to match dashboard color scheme with improved contrast and lighter green tones
+const COLORS = {
+    background: "#121212",       // Primary Background
+    cardBg: "#1E1E1E",           // Secondary Surface
+    inputBg: "#2C2C2C",          // Input background
+    border: "#333333",           // Dividers/Borders
+    textPrimary: "#FFFFFF",      // Primary Text
+    textSecondary: "#AAAAAA",    // Secondary Text
+    dueBadge: "#FAC054",         // Yellow/Gold for due members
+    expiringBadge: "#F67361",    // Red for expiring members
+    activeBadge: "#A2E897",      // Lightened Green for active members (was #8BDB81)
+    accent: "#A2E897",           // Lightened Green accent (was #8BDB81)
+    buttonText: "#121212",       // Dark text for better contrast on bright backgrounds
+    idBadgeBg: "#2C2C2C",        // New dark background for gym ID (replacing green)
+    idBadgeText: "#FFFFFF",      // White text for gym ID
+};
 
 export default function ActiveMembers() {
     const user = useAuthStore((state) => state.user);
     const [members, setMembers] = useState([]);
     const [search, setSearch] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [sortType, setSortType] = useState("expiringSoon"); // Default sort: expiring soon
     const apiUrl = process.env.EXPO_PUBLIC_API_URL
 
@@ -43,8 +61,15 @@ export default function ActiveMembers() {
             console.log(e);
         } finally {
             setIsLoading(false);
+            setRefreshing(false); // End refreshing state
         }
     }
+
+    // Handle pull-to-refresh
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await getActiveMembers();
+    };
 
     const formatDate = (dateStr) => {
         const date = new Date(dateStr);
@@ -87,20 +112,21 @@ export default function ActiveMembers() {
 
     return (
         <View style={styles.container}>
+            <Animated.View entering={FadeInDown.duration(500)} style={styles.headerContainer}>
+                <Text style={styles.sectionTitle}>Active Members</Text>
+            </Animated.View>
+
             <Animated.View entering={FadeInDown.duration(500)} style={styles.searchContainer}>
                 <View style={styles.searchWrapper}>
-                    <Ionicons name="search" size={20} color="#2A9D8F" style={styles.searchIcon} />
+                    <Ionicons name="search" size={20} color={COLORS.accent} style={styles.searchIcon} />
                     <TextInput
                         style={styles.searchInput}
                         placeholder="Search by name or gym ID"
                         value={search}
                         onChangeText={setSearch}
-                        placeholderTextColor="#888"
+                        placeholderTextColor={COLORS.textSecondary}
                     />
                 </View>
-                <TouchableOpacity style={styles.refreshButton} onPress={getActiveMembers}>
-                    <Ionicons name="refresh" size={22} color="#fff" />
-                </TouchableOpacity>
             </Animated.View>
             
             {/* Sort options */}
@@ -142,8 +168,8 @@ export default function ActiveMembers() {
                 </ScrollView>
             </Animated.View>
             
-            {isLoading ? (
-                <ActivityIndicator size="large" color="#2A9D8F" style={styles.loader} />
+            {isLoading && !refreshing ? (
+                <ActivityIndicator size="large" color={COLORS.accent} style={styles.loader} />
             ) : sortedMembers.length > 0 ? (
                 <FlatList
                     data={sortedMembers}
@@ -173,13 +199,13 @@ export default function ActiveMembers() {
                                             style={styles.phoneButton} 
                                             onPress={() => Linking.openURL(`tel:${item.phone_number}`)}
                                         >
-                                            <Ionicons name="call" size={16} color="#fff" />
+                                            <Ionicons name="call" size={16} color={COLORS.buttonText} />
                                             <Text style={styles.phoneButtonText}>{item.phone_number}</Text>
                                         </TouchableOpacity>
                                         
                                         <View style={styles.expiryContainer}>
                                             <Text style={styles.expiryDate}>
-                                                <Ionicons name="calendar" size={14} color="#555" /> {" "}
+                                                <Ionicons name="calendar" size={14} color={COLORS.accent} /> {" "}
                                                 {formatDate(item.end_date)}
                                             </Text>
                                             <Text style={[
@@ -194,11 +220,20 @@ export default function ActiveMembers() {
                             </Animated.View>
                         </TouchableOpacity>
                     )}
+                    refreshControl={
+                        <RefreshControl 
+                            refreshing={refreshing} 
+                            onRefresh={onRefresh}
+                            colors={[COLORS.activeBadge]}
+                            tintColor={COLORS.activeBadge}
+                            progressBackgroundColor={COLORS.cardBg}
+                        />
+                    }
                     showsVerticalScrollIndicator={false}
                 />
             ) : (
                 <View style={styles.noDataContainer}>
-                    <Ionicons name="fitness" size={50} color="#ccc" />
+                    <Ionicons name="fitness" size={50} color={COLORS.textSecondary} />
                     <Text style={styles.noDataText}>No active members found</Text>
                 </View>
             )}
@@ -209,135 +244,131 @@ export default function ActiveMembers() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#0E121A", // Changed from "#f8f9fa" to "#0E121A"
+        backgroundColor: COLORS.background,
         padding: 16,
+    },
+    headerContainer: {
+        marginBottom: 16,
+    },
+    sectionTitle: {
+        fontSize: 20,
+        fontWeight: '700',
+        color: COLORS.textPrimary,
     },
     searchContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 12,
+        marginBottom: 16,
     },
     searchWrapper: {
-        color : '#fff',
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#0E121A",
-        borderRadius: 10,
-        marginRight: 10,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
-        elevation: 2,
+        backgroundColor: COLORS.inputBg,
+        borderRadius: 12,
+        height: 48,
+        paddingHorizontal: 6,
     },
     searchIcon: {
-        paddingLeft: 12,
+        paddingLeft: 16,
     },
     searchInput: {
         flex: 1,
         padding: 12,
-    },
-    refreshButton: {
-        backgroundColor: "#2A9D8F",
-        width: 45,
-        height: 45,
-        borderRadius: 10,
-        justifyContent: "center",
-        alignItems: "center",
-        shadowColor: "#2A9D8F",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.3,
-        shadowRadius: 5,
-        elevation: 5,
+        color: COLORS.textPrimary,
+        fontSize: 15,
     },
     sortContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 16,
+        marginBottom: 20,
     },
     sortLabel: {
         fontSize: 14,
-        fontWeight: '500',
-        color: '#fff', // Changed from '#555' to '#fff' for better contrast with dark background
-        marginRight: 10,
+        fontWeight: '600',
+        color: COLORS.textSecondary,
+        marginRight: 12,
     },
     sortOptions: {
         flexDirection: 'row',
     },
     sortButton: {
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 20,
-        backgroundColor: '#1E2430', // Changed from '#f0f0f0' to '#1E2430' for better contrast
-        marginRight: 8,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 24,
+        backgroundColor: COLORS.inputBg,
+        marginRight: 10,
     },
     activeSortButton: {
-        backgroundColor: '#2A9D8F',
+        backgroundColor: COLORS.activeBadge,
     },
     sortButtonText: {
-        fontSize: 12,
-        color: '#aaa', // Changed from '#555' to '#aaa' for better contrast with dark background
+        fontSize: 13,
+        color: COLORS.textSecondary,
         fontWeight: '500',
     },
     activeSortText: {
-        color: '#fff',
+        color: COLORS.buttonText,
+        fontWeight: '600',
     },
     loader: {
-        marginTop: 20,
+        marginTop: 30,
     },
     memberCard: {
-        backgroundColor: "#1A1F2C", // Changed from "#fff" to "#1A1F2C" to match dark theme
-        padding: 16,
-        borderRadius: 12,
-        marginBottom: 12,
+        backgroundColor: COLORS.cardBg,
+        padding: 18,
+        borderRadius: 16,
+        marginBottom: 14,
         shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 3,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+        elevation: 8,
         borderLeftWidth: 4,
-        borderLeftColor: "#2A9D8F",
+        borderLeftColor: COLORS.activeBadge,
     },
     expiringCard: {
-        borderLeftColor: "#FF5722",
+        borderLeftColor: COLORS.expiringBadge,
     },
     cardHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginBottom: 10,
+        marginBottom: 12,
     },
     memberName: {
         fontSize: 18,
         fontWeight: "bold",
-        color: "#fff", // Changed from "#333" to "#fff" for better contrast with dark background
+        color: COLORS.textPrimary,
         flex: 1,
     },
     gymIdContainer: {
-        backgroundColor: "#2A9D8F",
-        borderRadius: 8,
-        padding: 8,
+        backgroundColor: COLORS.idBadgeBg, // Changed from activeBadge to idBadgeBg
+        borderRadius: 10,
+        padding: 10,
         alignItems: 'center',
+        minWidth: 70,
+        borderWidth: 1,
+        borderColor: COLORS.border,
     },
     gymIdLabel: {
-        color: "#fff",
+        color: COLORS.textSecondary, // Changed from buttonText to textSecondary
         fontSize: 10,
         fontWeight: "bold",
-        opacity: 0.8,
+        opacity: 0.9,
     },
     gymIdValue: {
-        color: "#fff",
+        color: COLORS.idBadgeText, // Changed from buttonText to idBadgeText
         fontSize: 16,
         fontWeight: "bold",
     },
     cardDivider: {
         height: 1,
-        backgroundColor: "#2A303C", // Changed from "#eee" to "#2A303C" to match dark theme
-        marginVertical: 8,
+        backgroundColor: COLORS.border,
+        marginVertical: 10,
     },
     memberDetails: {
-        marginTop: 4,
+        marginTop: 6,
     },
     detailRow: {
         flexDirection: 'row',
@@ -347,32 +378,38 @@ const styles = StyleSheet.create({
     phoneButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: "#2A9D8F",
-        paddingVertical: 6,
-        paddingHorizontal: 12,
-        borderRadius: 20,
+        backgroundColor: COLORS.activeBadge,
+        paddingVertical: 8,
+        paddingHorizontal: 16,
+        borderRadius: 24,
+        shadowColor: COLORS.activeBadge,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.3,
+        shadowRadius: 4,
+        elevation: 4,
     },
     phoneButtonText: {
-        color: "#fff",
-        fontWeight: "500",
-        marginLeft: 6,
+        color: COLORS.buttonText,
+        fontWeight: "600",
+        marginLeft: 8,
     },
     expiryContainer: {
         alignItems: 'flex-end',
     },
     expiryDate: {
         fontSize: 14,
-        color: "#aaa", // Changed from "#555" to "#aaa" for better contrast with dark background
-        fontWeight: "400",
+        color: COLORS.textSecondary,
+        fontWeight: "500",
     },
     daysLeft: {
-        fontSize: 12,
-        color: "#2A9D8F",
-        fontWeight: "500",
-        marginTop: 2,
+        fontSize: 13,
+        color: COLORS.activeBadge,
+        fontWeight: "700",
+        marginTop: 4,
     },
     expiringText: {
-        color: "#FF5722",
+        color: COLORS.expiringBadge,
+        fontWeight: "700",
     },
     noDataContainer: {
         flex: 1,
@@ -381,8 +418,9 @@ const styles = StyleSheet.create({
         marginTop: 50,
     },
     noDataText: {
-        marginTop: 10,
+        marginTop: 16,
         fontSize: 16,
-        color: "#aaa", // Changed from "#666" to "#aaa" for better contrast with dark background
+        color: COLORS.textSecondary,
+        fontWeight: '500',
     },
 });
