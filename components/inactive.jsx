@@ -1,90 +1,63 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuthStore } from "@/store/auth";
-import axios from "axios";
-import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Linking, ScrollView, RefreshControl } from "react-native";
+import { useMembersStore } from "@/store/members";
+import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, 
+  ActivityIndicator, Linking, ScrollView, RefreshControl } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
-// Updated colors with enhanced variations
+// Updated colors with new values based on the specified color scheme
 const COLORS = {
     background: "#121212",       // Primary Background
-    cardBg: "#1E1E1E",           // Secondary Surface
-    cardBgLight: "#252525",      // Lighter card for variation
+    cardBg: "#1E1E1E",           // Card background (gray)
+    cardBgLight: "#303030",      // Slightly lighter card for variation
     inputBg: "#2C2C2C",          // Input background
     border: "#333333",           // Dividers/Borders
     borderLight: "#3F3F3F",      // Lighter border for hover/focus states
     textPrimary: "#FFFFFF",      // Primary Text
     textSecondary: "#AAAAAA",    // Secondary Text
     textTertiary: "#777777",     // Tertiary text for less important items
-    dueBadge: "#FAC054",         // Yellow/Gold (for expiring)
-    expiringBadge: "#F67361",    // Red (for inactive)
-    expiringBadgeDark: "#E55A48", // Darker red for buttons/highlights
-    expiringBadgeLight: "rgba(246, 115, 97, 0.15)", // Very light red for backgrounds
-    activeBadge: "#8BDB81",      // Green for active members
-    accent: "#F67361",           // Using the red color as accent for this screen
+    dueBadge: "#FFB74D",         // Yellow (for expiring)
+    expiringBadge: "#EF5350",    // Red (for inactive) - specified red
+    expiringBadgeDark: "#D84A47", // Darker red for buttons/highlights
+    activeBadge: "#66BB6A",      // Green for active members - specified green
+    accent: "#EF5350",           // Using the red color as accent for this screen
     buttonText: "#121212",       // Dark text for better contrast on bright backgrounds
+    idBadgeBg: "#2C2C2C",        // Dark background for gym ID
+    idBadgeText: "#FFFFFF",      // White text for gym ID
 };
 
 export default function InactiveMembers() {
     const user = useAuthStore((state) => state.user);
-    const [members, setMembers] = useState([]);
+    const { 
+        getInactiveMembers, 
+        isLoading, 
+        refreshMembers 
+    } = useMembersStore();
+    
     const [search, setSearch] = useState("");
-    const [isLoading, setIsLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [sortType, setSortType] = useState("recentlyExpired"); // Default sort
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL
-
-    const calculateDaysSinceExpiry = (endDate) => {
-        const today = new Date();
-        const expiry = new Date(endDate);
-        const diffTime = Math.abs(today - expiry);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return diffDays;
-    };
-
-    async function getInactiveMembers() {
-        setIsLoading(true);
-        try {
-            const res = await axios.get(`${apiUrl}/view_all`, {
-                headers: {
-                    'Authorization': `Bearer ${user.token}`,
-                }
-            });
-            const inactiveMembers = res.data.filter(member => !member.status);
-            
-            // Add days since expiry property to each member
-            const membersWithExpiry = inactiveMembers.map(member => ({
-                ...member,
-                daysSinceExpiry: calculateDaysSinceExpiry(member.end_date)
-            }));
-            
-            setMembers(membersWithExpiry);
-        } catch (e) {
-            console.log(e);
-        } finally {
-            setIsLoading(false);
-            setRefreshing(false);
-        }
-    }
-
-    // Handle pull-to-refresh
-    const onRefresh = async () => {
-        setRefreshing(true);
-        await getInactiveMembers();
-    };
 
     const formatDate = (dateStr) => {
         const date = new Date(dateStr);
         if (isNaN(date.getTime())) return dateStr; // return original if invalid
         return date.toLocaleDateString("en-GB");
     };
-    
-    useEffect(() => {
-        getInactiveMembers();
-    }, []);
 
-    const filteredMembers = members.filter(member => 
+    // Handle pull-to-refresh
+    const onRefresh = async () => {
+        console.log("InactiveMembers: Pull-to-refresh triggered");
+        setRefreshing(true);
+        await refreshMembers(user.token);
+        setRefreshing(false);
+    };
+
+    // Get inactive members - using the store that was already initialized
+    const inactiveMembers = getInactiveMembers();
+
+    const filteredMembers = inactiveMembers.filter(member => 
         member.name.toLowerCase().includes(search.toLowerCase()) || 
         member.gym_id.toString().includes(search)
     );
@@ -115,13 +88,9 @@ export default function InactiveMembers() {
 
     return (
         <View style={styles.container}>
-            <Animated.View entering={FadeInDown.duration(500)} style={styles.headerContainer}>
-                <Text style={styles.sectionTitle}>Inactive Members</Text>
-            </Animated.View>
-
             <Animated.View entering={FadeInDown.duration(500)} style={styles.searchContainer}>
                 <View style={styles.searchWrapper}>
-                    <Ionicons name="search" size={20} color={COLORS.expiringBadge} style={styles.searchIcon} />
+                    <Ionicons name="search" size={20} color={COLORS.accent} style={styles.searchIcon} />
                     <TextInput
                         style={styles.searchInput}
                         placeholder="Search by name or gym ID"
@@ -172,7 +141,7 @@ export default function InactiveMembers() {
             </Animated.View>
             
             {isLoading && !refreshing ? (
-                <ActivityIndicator size="large" color={COLORS.expiringBadge} style={styles.loader} />
+                <ActivityIndicator size="large" color={COLORS.accent} style={styles.loader} />
             ) : sortedMembers.length > 0 ? (
                 <FlatList
                     data={sortedMembers}
@@ -199,7 +168,7 @@ export default function InactiveMembers() {
                                             style={styles.phoneButton} 
                                             onPress={() => Linking.openURL(`tel:${item.phone_number}`)}
                                         >
-                                            <Ionicons name="call" size={16} color={COLORS.buttonText} />
+                                            <Ionicons name="call" size={16} color={COLORS.textPrimary} />
                                             <Text style={styles.phoneButtonText}>{item.phone_number}</Text>
                                         </TouchableOpacity>
                                         
@@ -208,7 +177,9 @@ export default function InactiveMembers() {
                                                 <Ionicons name="calendar" size={14} color={COLORS.textSecondary} /> {" "}
                                                 {formatDate(item.end_date)}
                                             </Text>
-                                            <Text style={styles.inactiveStatus}>Membership Expired</Text>
+                                            <Text style={styles.inactiveStatus}>
+                                                Expired {item.daysSinceExpiry} days ago
+                                            </Text>
                                         </View>
                                     </View>
                                 </View>
@@ -217,7 +188,7 @@ export default function InactiveMembers() {
                                     style={styles.renewButton}
                                     onPress={() => router.push(`/add-membership`)}
                                 >
-                                    <Ionicons name="refresh-circle" size={18} color={COLORS.buttonText} />
+                                    <Ionicons name="refresh-circle" size={20} color={COLORS.buttonText} />
                                     <Text style={styles.renewButtonText}>Renew Membership</Text>
                                 </TouchableOpacity>
                             </Animated.View>
@@ -243,6 +214,8 @@ export default function InactiveMembers() {
         </View>
     );
 }
+
+
 
 const styles = StyleSheet.create({
     container: {
@@ -349,24 +322,21 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     gymIdContainer: {
-        backgroundColor: COLORS.expiringBadge,
+        backgroundColor: COLORS.idBadgeBg,
         borderRadius: 8,
         padding: 8,
         alignItems: 'center',
-        shadowColor: COLORS.expiringBadgeDark,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.2,
-        shadowRadius: 2,
-        elevation: 2,
+        borderWidth: 1,
+        borderColor: COLORS.border,
     },
     gymIdLabel: {
-        color: COLORS.buttonText,
+        color: COLORS.textSecondary,
         fontSize: 10,
         fontWeight: "bold",
         opacity: 0.9,
     },
     gymIdValue: {
-        color: COLORS.buttonText,
+        color: COLORS.idBadgeText,
         fontSize: 16,
         fontWeight: "bold",
     },
@@ -387,7 +357,7 @@ const styles = StyleSheet.create({
     phoneButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: COLORS.expiringBadge,
+        backgroundColor: COLORS.cardBgLight,
         paddingVertical: 6,
         paddingHorizontal: 12,
         borderRadius: 20,
@@ -398,7 +368,7 @@ const styles = StyleSheet.create({
         elevation: 2,
     },
     phoneButtonText: {
-        color: COLORS.buttonText,
+        color: COLORS.textSecondary,
         fontWeight: "500",
         marginLeft: 6,
     },
@@ -418,20 +388,24 @@ const styles = StyleSheet.create({
     renewButton: {
         flexDirection: 'row',
         backgroundColor: COLORS.expiringBadgeDark,
-        padding: 10,
+        padding: 12,
         borderRadius: 8,
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: COLORS.expiringBadgeDark,
-        shadowOffset: { width: 0, height: 2 },
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
-        shadowRadius: 4,
-        elevation: 3,
+        shadowRadius: 6,
+        elevation: 5,
+        marginTop: 4,
+        borderWidth: 1,
+        borderColor: COLORS.expiringBadge,
     },
     renewButtonText: {
         color: COLORS.buttonText,
         fontWeight: 'bold',
-        marginLeft: 6,
+        marginLeft: 8,
+        fontSize: 16,
     },
     noDataContainer: {
         flex: 1,

@@ -1,11 +1,23 @@
+import { useEffect } from 'react';
 import { Redirect, Tabs } from 'expo-router';
 import { Chrome as Home, User, Users, Settings, UserPlus } from 'lucide-react-native';
 import { useAuthStore } from '@/store/auth';
-import { BlurView } from 'expo-blur'; // Add this import
-import { StyleSheet, View } from 'react-native'; // Add this import
+import { useMembersStore } from '@/store/members'; // Import our members store
+import { BlurView } from 'expo-blur';
+import { StyleSheet, View } from 'react-native';
 
 export default function ProtectedLayout() {
   const user = useAuthStore((state) => state.user);
+  const { initialize } = useMembersStore();
+
+  useEffect(() => {
+    // When the protected layout mounts and user is authenticated,
+    // initialize the members store
+    if (user && user.token) {
+      console.log("Protected layout: Initializing members store");
+      initialize(user.token);
+    }
+  }, [user?.token]); // Re-run if token changes
 
   if (!user) {
     return <Redirect href="/login" />;
@@ -49,7 +61,7 @@ export default function ProtectedLayout() {
       <Tabs.Screen
         name="dashboard"
         options={{
-          headerShown:false,
+          headerShown: false,
           title: 'Dashboard',
           tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
         }}
@@ -65,7 +77,7 @@ export default function ProtectedLayout() {
         name="add-membership"
         options={{
           title: 'Add Membership',
-          tabBarIcon: ({ color, size }) => <UserPlus size={size} color={color} />, // <-- Updated icon
+          tabBarIcon: ({ color, size }) => <UserPlus size={size} color={color} />,
         }}
       />
       <Tabs.Screen

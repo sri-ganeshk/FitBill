@@ -22,12 +22,12 @@ const COLORS = {
     textPrimary: "#FFFFFF",         // Primary Text
     textSecondary: "#AAAAAA",       // Secondary Text
     textTertiary: "#777777",        // Tertiary Text for less important items
-    dueBadge: "#FCCE7F",            // Lightened Gold color (was #FAC054)
+    dueBadge: "#FBC02D",            // Lightened Gold color (was #FAC054)
     dueBadgeDark: "#E9A43C",        // Darker gold for buttons/highlights
     dueBadgeLight: "rgba(252, 206, 127, 0.15)", // Very light gold for backgrounds (adjusted)
     expiringBadge: "#F67361",       // Red 
     activeBadge: "#8BDB81",         // Green 
-    accent: "#FCCE7F",              // Lightened Gold as accent (was #FAC054)
+    accent: "#FBC02D",              // Lightened Gold as accent (was #FAC054)
     buttonText: "#121212",          // Dark text for buttons
     overlay: "rgba(0,0,0,0.7)",     // Modal overlay color
     idBadgeBg: "#2C2C2C",           // Dark background for gym ID (replacing gold)
@@ -168,10 +168,7 @@ export default function ExpiringMembers() {
 
     return (
         <View style={styles.container}>
-            {/* Header with Title */}
-            <Animated.View entering={FadeInDown.duration(500)} style={styles.headerContainer}>
-                <Text style={styles.sectionTitle}>Expiring Memberships</Text>
-            </Animated.View>
+            
 
             {/* Search Container */}
             <Animated.View entering={FadeInDown.duration(500)} style={styles.searchContainer}>
@@ -296,7 +293,7 @@ export default function ExpiringMembers() {
                                             style={styles.phoneButton} 
                                             onPress={() => Linking.openURL(`tel:${item.phone_number}`)}
                                         >
-                                            <Ionicons name="call" size={16} color={COLORS.buttonText} />
+                                            <Ionicons name="call" size={16} color={COLORS.textPrimary} />
                                             <Text style={styles.phoneButtonText}>{item.phone_number}</Text>
                                         </TouchableOpacity>
                                         
@@ -551,7 +548,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     gymIdContainer: {
-        backgroundColor: COLORS.idBadgeBg, // Changed from dueBadge to idBadgeBg
+        backgroundColor: COLORS.idBadgeBg,
         borderRadius: 10,
         padding: 8,
         alignItems: 'center',
@@ -559,13 +556,13 @@ const styles = StyleSheet.create({
         borderColor: COLORS.border,
     },
     gymIdLabel: {
-        color: COLORS.textSecondary, // Changed from buttonText to textSecondary
+        color: COLORS.textSecondary,
         fontSize: 10,
         fontWeight: "bold",
         opacity: 0.9,
     },
     gymIdValue: {
-        color: COLORS.idBadgeText, // Changed from buttonText to idBadgeText
+        color: COLORS.idBadgeText,
         fontSize: 16,
         fontWeight: "bold",
     },
@@ -586,19 +583,16 @@ const styles = StyleSheet.create({
     phoneButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: COLORS.dueBadge,
+        backgroundColor: '#2C2C2C',
         paddingVertical: 8,
         paddingHorizontal: 14,
         borderRadius: 24,
-        shadowColor: COLORS.dueBadgeDark,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.2,
-        shadowRadius: 2,
-        elevation: 2,
+        borderWidth: 1,
+        borderColor: COLORS.border,
     },
     phoneButtonText: {
-        color: COLORS.buttonText,
-        fontWeight: "600",
+        color: COLORS.textTertiary, // Changed from '#AAAAAA' to use the tertiary text color
+        fontWeight: "500", // Reduced from "600" to make it less bold
         marginLeft: 6,
     },
     expiryContainer: {
@@ -611,16 +605,16 @@ const styles = StyleSheet.create({
     },
     renewButton: {
         flexDirection: 'row',
-        backgroundColor: COLORS.dueBadgeDark,
+        backgroundColor: COLORS.dueBadge, // Changed from dueBadgeDark to dueBadge for better contrast
         padding: 12,
         borderRadius: 10,
         justifyContent: 'center',
         alignItems: 'center',
         shadowColor: COLORS.dueBadgeDark,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.3,
-        shadowRadius: 4,
-        elevation: 3,
+        shadowOffset: { width: 0, height: 3 }, // Increased from 2 to 3
+        shadowOpacity: 0.4, // Increased from 0.3 to 0.4
+        shadowRadius: 5, // Increased from 4 to 5
+        elevation: 4, // Increased from 3 to 4
     },
     renewButtonText: {
         color: COLORS.buttonText,

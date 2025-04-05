@@ -1,87 +1,60 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuthStore } from "@/store/auth";
-import axios from "axios";
-import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Linking, ScrollView, RefreshControl } from "react-native";
+import { useMembersStore } from "@/store/members";
+import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, 
+  ActivityIndicator, Linking, ScrollView, RefreshControl } from "react-native";
 import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
-// Updated colors to match dashboard color scheme with improved contrast and lighter green tones
+// Updated colors based on the specified color scheme
 const COLORS = {
     background: "#121212",       // Primary Background
-    cardBg: "#1E1E1E",           // Secondary Surface
+    cardBg: "#1E1E1E",           // Card background (gray)
     inputBg: "#2C2C2C",          // Input background
     border: "#333333",           // Dividers/Borders
     textPrimary: "#FFFFFF",      // Primary Text
     textSecondary: "#AAAAAA",    // Secondary Text
-    dueBadge: "#FAC054",         // Yellow/Gold for due members
-    expiringBadge: "#F67361",    // Red for expiring members
-    activeBadge: "#A2E897",      // Lightened Green for active members (was #8BDB81)
-    accent: "#A2E897",           // Lightened Green accent (was #8BDB81)
+    textTertiary: "#777777",     // Tertiary Text for less important items (added)
+    dueBadge: "#FFB74D",         // Yellow for due members
+    expiringBadge: "#EF5350",    // Red for expiring members
+    activeBadge: "#4CAF50",      // Green for active members
+    accent: "#4CAF50",           // Green accent
     buttonText: "#121212",       // Dark text for better contrast on bright backgrounds
-    idBadgeBg: "#2C2C2C",        // New dark background for gym ID (replacing green)
+    idBadgeBg: "#2C2C2C",        // Dark background for gym ID
     idBadgeText: "#FFFFFF",      // White text for gym ID
 };
 
 export default function ActiveMembers() {
     const user = useAuthStore((state) => state.user);
-    const [members, setMembers] = useState([]);
+    const { 
+        getActiveMembers, 
+        isLoading, 
+        refreshMembers 
+    } = useMembersStore();
+    
     const [search, setSearch] = useState("");
-    const [isLoading, setIsLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [sortType, setSortType] = useState("expiringSoon"); // Default sort: expiring soon
-    const apiUrl = process.env.EXPO_PUBLIC_API_URL
-
-    const calculateDaysLeft = (endDate) => {
-        const today = new Date();
-        const expiry = new Date(endDate);
-        const diffTime = Math.abs(expiry - today);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return diffDays;
-    };
-
-    async function getActiveMembers() {
-        setIsLoading(true);
-        try {
-            const res = await axios.get(`${apiUrl}/view_all`, {
-                headers: {
-                    'Authorization': `Bearer ${user.token}`,
-                }
-            });
-            const activeMembers = res.data.filter(member => member.status);
-            
-            // Add days left property to each member
-            const membersWithDaysLeft = activeMembers.map(member => ({
-                ...member,
-                daysLeft: calculateDaysLeft(member.end_date)
-            }));
-            
-            setMembers(membersWithDaysLeft);
-        } catch (e) {
-            console.log(e);
-        } finally {
-            setIsLoading(false);
-            setRefreshing(false); // End refreshing state
-        }
-    }
-
-    // Handle pull-to-refresh
-    const onRefresh = async () => {
-        setRefreshing(true);
-        await getActiveMembers();
-    };
 
     const formatDate = (dateStr) => {
         const date = new Date(dateStr);
         if (isNaN(date.getTime())) return dateStr; // return original if invalid
         return date.toLocaleDateString("en-GB");
     };
-    
-    useEffect(() => {
-        getActiveMembers();
-    }, []);
 
-    const filteredMembers = members.filter(member => 
+    // Handle pull-to-refresh
+    const onRefresh = async () => {
+        console.log("ActiveMembers: Pull-to-refresh triggered");
+        setRefreshing(true);
+        await refreshMembers(user.token);
+        setRefreshing(false);
+    };
+
+    // Get active members - this now uses the store that was already initialized
+    const activeMembers = getActiveMembers();
+
+    const filteredMembers = activeMembers.filter(member => 
         member.name.toLowerCase().includes(search.toLowerCase()) || 
         member.gym_id.toString().includes(search)
     );
@@ -103,19 +76,15 @@ export default function ActiveMembers() {
     });
 
     const handlePress = (gym_id) => {
-        router.push(`/profile/${gym_id}`)
-    }
+        router.push(`/profile/${gym_id}`);
+    };
 
     const handleSort = (type) => {
         setSortType(type);
-    }
+    };
 
     return (
         <View style={styles.container}>
-            <Animated.View entering={FadeInDown.duration(500)} style={styles.headerContainer}>
-                <Text style={styles.sectionTitle}>Active Members</Text>
-            </Animated.View>
-
             <Animated.View entering={FadeInDown.duration(500)} style={styles.searchContainer}>
                 <View style={styles.searchWrapper}>
                     <Ionicons name="search" size={20} color={COLORS.accent} style={styles.searchIcon} />
@@ -199,13 +168,13 @@ export default function ActiveMembers() {
                                             style={styles.phoneButton} 
                                             onPress={() => Linking.openURL(`tel:${item.phone_number}`)}
                                         >
-                                            <Ionicons name="call" size={16} color={COLORS.buttonText} />
+                                            <Ionicons name="call" size={16} color={COLORS.textPrimary} />
                                             <Text style={styles.phoneButtonText}>{item.phone_number}</Text>
                                         </TouchableOpacity>
                                         
                                         <View style={styles.expiryContainer}>
                                             <Text style={styles.expiryDate}>
-                                                <Ionicons name="calendar" size={14} color={COLORS.accent} /> {" "}
+                                                <Ionicons name="calendar" size={14} color={COLORS.textSecondary} /> {" "}
                                                 {formatDate(item.end_date)}
                                             </Text>
                                             <Text style={[
@@ -240,6 +209,8 @@ export default function ActiveMembers() {
         </View>
     );
 }
+
+
 
 const styles = StyleSheet.create({
     container: {
@@ -298,9 +269,12 @@ const styles = StyleSheet.create({
         borderRadius: 24,
         backgroundColor: COLORS.inputBg,
         marginRight: 10,
+        borderWidth: 1,
+        borderColor: COLORS.border,
     },
     activeSortButton: {
         backgroundColor: COLORS.activeBadge,
+        borderColor: COLORS.activeBadge,
     },
     sortButtonText: {
         fontSize: 13,
@@ -343,7 +317,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     gymIdContainer: {
-        backgroundColor: COLORS.idBadgeBg, // Changed from activeBadge to idBadgeBg
+        backgroundColor: COLORS.idBadgeBg,
         borderRadius: 10,
         padding: 10,
         alignItems: 'center',
@@ -352,13 +326,13 @@ const styles = StyleSheet.create({
         borderColor: COLORS.border,
     },
     gymIdLabel: {
-        color: COLORS.textSecondary, // Changed from buttonText to textSecondary
+        color: COLORS.textSecondary,
         fontSize: 10,
         fontWeight: "bold",
         opacity: 0.9,
     },
     gymIdValue: {
-        color: COLORS.idBadgeText, // Changed from buttonText to idBadgeText
+        color: COLORS.idBadgeText,
         fontSize: 16,
         fontWeight: "bold",
     },
@@ -378,19 +352,16 @@ const styles = StyleSheet.create({
     phoneButton: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: COLORS.activeBadge,
+        backgroundColor: '#2C2C2C',
         paddingVertical: 8,
         paddingHorizontal: 16,
         borderRadius: 24,
-        shadowColor: COLORS.activeBadge,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.3,
-        shadowRadius: 4,
-        elevation: 4,
+        borderWidth: 1,
+        borderColor: COLORS.border,
     },
     phoneButtonText: {
-        color: COLORS.buttonText,
-        fontWeight: "600",
+        color: COLORS.textTertiary,
+        fontWeight: "500",
         marginLeft: 8,
     },
     expiryContainer: {
