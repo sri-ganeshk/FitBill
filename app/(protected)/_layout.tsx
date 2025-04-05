@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
 import { Redirect, Tabs } from 'expo-router';
-import { Chrome as Home, User, Users, Settings, UserPlus } from 'lucide-react-native';
+import { Dumbbell, Users, Settings, UserPlus } from 'lucide-react-native';
 import { useAuthStore } from '@/store/auth';
-import { useMembersStore } from '@/store/members'; // Import our members store
-import { BlurView } from 'expo-blur';
-import { StyleSheet, View } from 'react-native';
+import { useMembersStore } from '@/store/members';
+import { StyleSheet, View, Text } from 'react-native';
 
 export default function ProtectedLayout() {
   const user = useAuthStore((state) => state.user);
@@ -27,64 +26,51 @@ export default function ProtectedLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#fff',
-        tabBarInactiveTintColor: 'grey',
-        tabBarBackground: () => (
-          <BlurView
-            tint="dark"
-            intensity={30}
-            style={StyleSheet.absoluteFill}
-          />
-        ),
+        tabBarActiveTintColor: '#FFFFFF',
+        tabBarInactiveTintColor: '#94A3B8',
         tabBarStyle: {
-          position: 'absolute',
-          bottom: 15,
-          left: 20,
-          right: 20,
-          elevation: 4,
-          backgroundColor: '#161A2390', // Made slightly transparent
-          borderRadius: 15,
-          height: 70,
-          paddingBottom: 8,
-          paddingTop: 8,
-          borderWidth: 1,
-          borderColor: '#ffffff30',
-          overflow: 'hidden', // Add this to contain the blur effect
+          backgroundColor: '#121212',
+          borderTopWidth: 0,
         },
-        headerStyle: {
-          backgroundColor: '',
-        },
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
+        tabBarLabelStyle: {
+          color: '#FFFFFF'
+        }
       }}>
       <Tabs.Screen
         name="dashboard"
         options={{
           headerShown: false,
           title: 'Dashboard',
-          tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
+          tabBarIcon: ({ focused }) => (
+            <Dumbbell size={24} color={focused ? '#FFFFFF' : '#94A3B8'} strokeWidth={2.5} />
+          ),
         }}
       />
       <Tabs.Screen
         name="members"
         options={{
           title: 'Members',
-          tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
+          tabBarIcon: ({ focused }) => (
+            <Users size={24} color={focused ? '#FFFFFF' : '#94A3B8'} strokeWidth={2.5} />
+          ),
         }}
       />
       <Tabs.Screen
         name="add-membership"
         options={{
-          title: 'Add Membership',
-          tabBarIcon: ({ color, size }) => <UserPlus size={size} color={color} />,
+          title: 'Add Member',
+          tabBarIcon: ({ focused }) => (
+            <UserPlus size={24} color={focused ? '#FFFFFF' : '#94A3B8'} strokeWidth={2.5} />
+          ),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',
-          tabBarIcon: ({ color, size }) => <Settings size={size} color={color} />,
+          tabBarIcon: ({ focused }) => (
+            <Settings size={24} color={focused ? '#FFFFFF' : '#94A3B8'} strokeWidth={2.5} />
+          ),
         }}
       />
     </Tabs>
