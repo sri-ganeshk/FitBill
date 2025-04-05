@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, Pressable, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '@/store/auth';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import Feather from '@expo/vector-icons/Feather';
 
 export default function Home() {
   const router = useRouter();
@@ -19,53 +21,37 @@ export default function Home() {
   }, [user, router, isMounted]);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome to Our App</Text>
-      <Text style={styles.subtitle}>Your journey starts here</Text>
-      {!user && (
-        <Pressable style={styles.button} onPress={() => router.push('/login')}>
-          <Text style={styles.buttonText}>Login</Text>
-        </Pressable>
-      )}
-    </View>
+    <SafeAreaProvider className="relative">
+      <SafeAreaView className="flex-1 bg-[#1c1d21] p-5 justify-center">
+        <View className="absolute inset-0 z-[-1] ">
+          <Image
+            source={{
+              uri: 'https://i.pinimg.com/736x/6b/e0/1d/6be01d339078883a55109bab75af176d.jpg',
+            }}
+            className="w-full h-full"
+            resizeMode="cover"
+          />
+        </View>
+        <View className="grow"></View>
+        <Text className="text-lg text-gray-300 text-center mb-10 ">
+          Automate memberships, track attendance, and streamline your gym's
+          workflow. Focus on training while we handle the rest.
+        </Text>
+
+        <View className="items-center mb-10">
+          <Pressable
+            onPress={() => router.push('/login')}
+            className="bg-[#f7ca4f] px-6 py-5 rounded-xl flex-row"
+          >
+            <Text className="text-[#1c1d21] text-2xl font-semibold min-w-[70%]">
+              Get Started
+            </Text>
+            <Text>
+              <Feather name="arrow-up-right" size={30} color="black" />
+            </Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
-
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: '#f5f5f5',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    marginBottom: 10,
-    color: '#1a1a1a',
-  },
-  subtitle: {
-    fontSize: 18,
-    color: '#666',
-    marginBottom: 30,
-    textAlign: 'center',
-  },
-  button: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 32,
-    paddingVertical: 16,
-    borderRadius: 8,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-});
