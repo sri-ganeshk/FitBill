@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking, TextInput } from 'react-native';
 import axios from 'axios';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuthStore } from "@/store/auth";
@@ -16,6 +16,32 @@ const ProfileScreen = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const user = useAuthStore((state) => state.user);
+  const [editMode, setEditMode] = useState(false);
+  const [form, setForm] = useState({
+    name: '',
+    phone_number: '',
+    gym_id: '',
+  });
+  useEffect(() => {
+    axios.get(`${apiUrl}/profile?gym_id=${gymId}`, {
+      headers: {
+        authorization: `Bearer ${user.token}`,
+      }
+    })
+      .then(response => {
+        setProfile(response.data);
+        setForm({
+          name: response.data.name,
+          phone_number: response.data.phone_number,
+          gym_id: response.data.gym_id,
+        });
+      })
+      .catch(err => {
+        setError(err.message);
+      })
+      .finally(() => setLoading(false));
+  }, [gymId]);
+
 
   useEffect(() => {
     axios.get(`${apiUrl}/profile?gym_id=${gymId}`, {
@@ -48,6 +74,22 @@ const ProfileScreen = () => {
     );
   }
 
+  //api to handle the save button
+  const handleSave = async () => {
+    // try {
+    //   await axios.put(`${apiUrl}/profile/update`, form, {
+    //     headers: {
+    //       authorization: `Bearer ${user.token}`,
+    //     }
+    //   });
+    //   setProfile({ ...profile, ...form });
+    //   setEditMode(false);
+    // } catch (err) {
+    //   alert("Failed to update profile: " + err.message);
+    // }
+  };
+
+
   return (
     <SafeAreaProvider>
       <SafeAreaView className="flex-1 bg-[#121212]">
@@ -63,13 +105,44 @@ const ProfileScreen = () => {
         <ScrollView className="flex-1 bg-[#121212] px-6" >
           <View className="flex-row"><Text className="text-xl text-[#fff] font-bold ">Personal Information</Text>
             <View className="grow"></View>
-            <Feather className="justify-end " name="edit" size={15} color="#777777" />
+            {/* edit / save button */}
+
+            <TouchableOpacity onPress={editMode ? handleSave : () => setEditMode(true)}>
+              <Feather name={editMode ? "check" : "edit"} size={20} color="#777777" />
+            </TouchableOpacity>
+
+
           </View>
           <View className="mb-5 mt-3 flex-col gap-[0.02rem] rounded-xl ">
             <View className="flex-row items-center gap-2 border bg-[#1E1E1E] border-[#AAAAAA] px-4 py-3 rounded-t-xl">
               <Text className="text-white text-lg font-medium">Name:</Text>
               <View className="grow"></View>
-              <Text className="text-lg  text-[#fff] font-extrabold tracking-wider ">{profile.name}</Text>
+              {editMode ? (
+                <TextInput
+                  className="text-lg text-white font-extrabold tracking-wider"
+                  value={form.name}
+                  onChangeText={(text) => setForm({ ...form, name: text })}
+                  multiline={false}
+                />
+              ) : (
+                <Text className="text-lg text-[#fff] font-extrabold tracking-wider">{profile.name}</Text>
+              )}
+
+            </View>
+            <View className="flex-row items-center gap-2 border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3">
+              <Text className="text-lg font-medium text-[#fff] "> Gym Id</Text>
+              <View className="grow"></View>
+              {editMode ? (
+                <TextInput
+                  className="text-lg text-white font-extrabold tracking-wider"
+                  value={form.gym_id}
+                  onChangeText={(text) => setForm({ ...form, gym_id: text })}
+                  multiline={false}
+                />
+              ) : (
+                <Text className="text-lg text-[#fff] font-extrabold tracking-wider">{profile.gym_id}</Text>
+              )}
+
             </View>
             <TouchableOpacity
               className="flex-row gap-2 items-center border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3"
@@ -78,16 +151,43 @@ const ProfileScreen = () => {
               <Text className="text-white text-lg font-medium">Phone Number</Text>
               <View className="grow"></View>
 
-              <Text className="text-[#fff]  text-lg underline tracking-wider">{profile.phone_number}</Text>
+              {editMode ? (
+                <TextInput
+                  className="text-lg text-white font-extrabold tracking-wider"
+                  value={form.phone_number}
+                  onChangeText={(text) => setForm({ ...form, phone_number: text })}
+                  multiline={false}
+                />
+              ) : (
+                <Text className="text-lg text-[#fff] font-extrabold tracking-wider">{profile.phone_number}</Text>
+              )}
+
 
             </TouchableOpacity>
-            <View className="flex-row items-center gap-2 border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3">
-              <Text className="text-lg font-medium text-[#fff] "> Gym Id</Text>
+            <TouchableOpacity
+              className="flex-row gap-2 items-center border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3 "
+              onPress={() => Linking.openURL(`whatsapp://send?phone=${profile.phone_number}`)}
+            >
+              <Image
+                source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/767px-WhatsApp.svg.png' }}
+                style={{ width: 24, height: 24, marginRight: 8 }}
+              />
+              <Text className="text-white text-lg font-medium">Whatsapp</Text>
               <View className="grow"></View>
-              <Text className="text-[#fff]  text-lg tracking-wider">{profile.gym_id}</Text>
-            </View>
+              {editMode ? (
+                <TextInput
+                  className="text-lg text-white font-extrabold tracking-wider"
+                  value={form.phone_number}
+                  onChangeText={(text) => setForm({ ...form, phone_number: text })}
+                  multiline={false}
+                />
+              ) : (
+                <Text className="text-lg text-[#fff] font-extrabold tracking-wider">{profile.phone_number}</Text>
+              )}
 
-            <View className="flex-row items-center gap-2 border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3 ">
+            </TouchableOpacity>
+
+            <View className="flex-row items-center gap-2 border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3 rounded-b-xl">
               <Text className="text-lg text-[#fff] font-medium">Membership End</Text>
               <View className="grow"></View>
               <Text
@@ -106,18 +206,6 @@ const ProfileScreen = () => {
                 {profile.end_date ? new Date(profile.end_date).toLocaleDateString('en-GB') : 'N/A'}
               </Text>
             </View>
-            <TouchableOpacity
-              className="flex-row gap-2 items-center border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3 rounded-b-xl "
-              onPress={() => Linking.openURL(`whatsapp://send?phone=${profile.phone_number}`)}
-            >
-              <Image
-                source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/767px-WhatsApp.svg.png' }}
-                style={{ width: 24, height: 24, marginRight: 8 }}
-              />
-              <Text className="text-white text-lg font-medium">Whatsapp</Text>
-              <View className="grow"></View>
-              <Text className="text-[#fff]  text-lg underline tracking-wider">{profile.phone_number}</Text>
-            </TouchableOpacity>
           </View>
 
           <View className="mb-5 mt-3 flex-col gap-4 p-4 ">
