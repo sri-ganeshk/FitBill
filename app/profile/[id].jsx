@@ -61,29 +61,35 @@ const ProfileScreen = () => {
         </View>
 
         <ScrollView className="flex-1 bg-[#121212] px-6" >
-          <View><Text className="text-xl text-[#fff] font-bold ">Profile Details</Text></View>
-          <View className="mb-5 mt-3 flex-col gap-4 p-4 rounded-xl bg-[#1E1E1E]">
-            <View className="flex-row items-center gap-2">
+          <View className="flex-row"><Text className="text-xl text-[#fff] font-bold ">Personal Information</Text>
+            <View className="grow"></View>
+            <Feather className="justify-end " name="edit" size={15} color="#777777" />
+          </View>
+          <View className="mb-5 mt-3 flex-col gap-[0.02rem] rounded-xl ">
+            <View className="flex-row items-center gap-2 border bg-[#1E1E1E] border-[#AAAAAA] px-4 py-3 rounded-t-xl">
               <Text className="text-white text-lg font-medium">Name:</Text>
+              <View className="grow"></View>
               <Text className="text-lg  text-[#fff] font-extrabold tracking-wider ">{profile.name}</Text>
-              <Feather className="justify-end " name="edit" size={15} color="#AAAAAA" />
             </View>
             <TouchableOpacity
-              className="flex-row gap-2 items-center "
+              className="flex-row gap-2 items-center border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3"
               onPress={() => Linking.openURL(`tel:${profile.phone_number}`)}
             >
-              <Text className="text-white text-lg font-medium">Phone Number:</Text>
+              <Text className="text-white text-lg font-medium">Phone Number</Text>
+              <View className="grow"></View>
+
               <Text className="text-[#fff]  text-lg underline tracking-wider">{profile.phone_number}</Text>
-              <Feather className="justify-end " name="edit" size={15} color="#AAAAAA" />
 
             </TouchableOpacity>
-            <View className="flex-row items-center gap-2 ">
-              <Text className="text-lg font-medium text-[#fff] tracking-wider"> Gym Id : {profile.gym_id}</Text>
-              <Feather className="justify-end " name="edit" size={15} color="#AAAAAA" />
+            <View className="flex-row items-center gap-2 border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3">
+              <Text className="text-lg font-medium text-[#fff] "> Gym Id</Text>
+              <View className="grow"></View>
+              <Text className="text-[#fff]  text-lg tracking-wider">{profile.gym_id}</Text>
             </View>
 
-            <View className="flex-row items-center gap-2 ">
-              <Text className="text-lg text-[#fff] font-medium">Membership End:</Text>
+            <View className="flex-row items-center gap-2 border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3 ">
+              <Text className="text-lg text-[#fff] font-medium">Membership End</Text>
+              <View className="grow"></View>
               <Text
                 className={`text-lg font-medium ${profile.end_date
                   ? (() => {
@@ -99,19 +105,18 @@ const ProfileScreen = () => {
               >
                 {profile.end_date ? new Date(profile.end_date).toLocaleDateString('en-GB') : 'N/A'}
               </Text>
-              <Feather className="justify-end " name="edit" size={15} color="#AAAAAA" />
             </View>
             <TouchableOpacity
-              className="flex-row gap-2 items-center "
+              className="flex-row gap-2 items-center border border-[#AAAAAA] bg-[#1E1E1E] px-4 py-3 rounded-b-xl "
               onPress={() => Linking.openURL(`whatsapp://send?phone=${profile.phone_number}`)}
             >
               <Image
                 source={{ uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/767px-WhatsApp.svg.png' }}
                 style={{ width: 24, height: 24, marginRight: 8 }}
               />
-              <Text className="text-white text-lg font-medium">Whatsapp :</Text>
+              <Text className="text-white text-lg font-medium">Whatsapp</Text>
+              <View className="grow"></View>
               <Text className="text-[#fff]  text-lg underline tracking-wider">{profile.phone_number}</Text>
-              <Feather className="justify-end " name="edit" size={15} color="#AAAAAA" />
             </TouchableOpacity>
           </View>
 
