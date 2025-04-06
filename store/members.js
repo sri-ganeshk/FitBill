@@ -58,14 +58,12 @@ export const useMembersStore = create((set, get) => ({
       });
       
       // Calculate days left/expired for each member
-      const today = new Date('2025-04-05 07:45:41'); // Using current time
+      const today = new Date(); // Using actual current date/time
       const membersWithExpiryInfo = res.data.map(member => {
         const endDate = new Date(member.end_date);
         const diffTime = Math.abs(endDate - today);
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
         
-        // If end date is in the future, it's active with days left
-        // If end date is in the past, it's inactive with days since expiry
         const isActive = endDate >= today;
         
         return {
