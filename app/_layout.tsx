@@ -15,7 +15,6 @@ export default function RootLayout() {
         <Stack.Screen name="(protected)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
         <Stack.Screen name="profile/[id]" options={{ headerShown: true ,headerTitle:""}} />
-        <Stack.Screen name='account' options={ {headerShown :true,headerTitle:"Account"}}/>
         <Stack.Screen name='revenue' options={ {headerShown :true ,headerTitle:""}}/>
       </Stack>
       <StatusBar style="auto" />

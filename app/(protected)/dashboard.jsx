@@ -5,11 +5,13 @@ import { Users, Search, UserPlus, Clock, Calendar, TrendingUp, Repeat, Plus } fr
 import { useState, useEffect } from 'react';
 import { useAuthStore } from "@/store/auth";
 import axios from 'axios';
+import SearchPopup from "../../components/searchpop"
 
 export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showSearchPopup, setShowSearchPopup] = useState(false); 
   const apiUrl = process.env.EXPO_PUBLIC_API_URL;
   const currentDate = new Date("2025-04-05");
   
@@ -124,169 +126,182 @@ export default function DashboardScreen() {
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.titleContainer}>
-        <Text style={styles.title}>{dashboardData.gym_owner.gym_name || "VR Fitness"}</Text>
-      </View>
-      
-      <View style={styles.headerContainer}>
-        <View>
-          <Text style={styles.welcomeText}>{getGreeting()},</Text>
-          <Text style={styles.ownerName}>{dashboardData.gym_owner.name || "Venkat"}</Text>
+    <View style={styles.container}>
+      <ScrollView>
+        <View style={styles.titleContainer}>
+          <Text style={styles.title}>{dashboardData.gym_owner.gym_name || "VR Fitness"}</Text>
         </View>
         
-        <View style={styles.dateContainer}>
-          <Calendar size={18} color="#AAAAAA" />
-          <Text style={styles.dateText}>{currentDate.toLocaleDateString()}</Text>
-        </View>
-      </View>
-      
-      <View style={styles.statsCardContainer}>
-        <Surface style={styles.statsCard}>
-          <View style={styles.statItem}>
-            <View style={[styles.iconBadge, styles.dueBadge]}>
-              <Repeat size={24} color="#121212" />
-            </View>
-            <View style={styles.statContent}>
-              <Text style={styles.statNumber}>{dashboardData.inactive_members}</Text>
-              <Text style={styles.statText}>Due</Text>
-            </View>
+        <View style={styles.headerContainer}>
+          <View>
+            <Text style={styles.welcomeText}>{getGreeting()},</Text>
+            <Text style={styles.ownerName}>{dashboardData.gym_owner.name || "Venkat"}</Text>
           </View>
           
-          <Divider style={styles.statDivider} />
-          
-          <View style={styles.statItem}>
-            <View style={[styles.iconBadge, styles.expiringBadge]}>
-              <Clock size={24} color="#121212" />
-            </View>
-            <View style={styles.statContent}>
-              <Text style={styles.statNumber}>{dashboardData.expiring_memberships}</Text>
-              <Text style={styles.statText}>Expiring</Text>
-            </View>
+          <View style={styles.dateContainer}>
+            <Calendar size={18} color="#AAAAAA" />
+            <Text style={styles.dateText}>{currentDate.toLocaleDateString()}</Text>
           </View>
-          
-          <Divider style={styles.statDivider} />
-          
-          <View style={styles.statItem}>
-            <View style={[styles.iconBadge, styles.activeBadge]}>
-              <Users size={24} color="#121212" />
-            </View>
-            <View style={styles.statContent}>
-              <Text style={styles.statNumber}>{dashboardData.active_members}</Text>
-              <Text style={styles.statText}>Active</Text>
-            </View>
-          </View>
-        </Surface>
-      </View>
-      
-      <View style={styles.actionButtonsContainer}>
-        <TouchableOpacity style={styles.actionButton}>
-          <UserPlus size={22} color="#FFFFFF" />
-          <Text style={styles.actionButtonText}>Add Member</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.actionButton}>
-          <Search size={22} color="#FFFFFF" />
-          <Text style={styles.actionButtonText}>Search</Text>
-        </TouchableOpacity>
-      </View>
-      
-      <View style={styles.financeContainer}>
-        <View style={styles.financeCard}>
-          <View style={styles.financeHeader}>
-            <Text style={styles.financeTitle}>{getCurrentMonth()} Revenue</Text>
-            <TrendingUp size={18} color="#8BDB81" />
-          </View>
-          <Text style={styles.financeAmount}>₹{hardcodedData.monthly_revenue.toLocaleString()}</Text>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, styles.incomeFill]} />
-          </View>
-          <Text style={styles.transactionCount}>
-            {dashboardData.today_transactions.count} transactions this month
-          </Text>
         </View>
         
-        <View style={styles.financeCard}>
-          <View style={styles.financeHeader}>
-            <Text style={styles.financeTitle}>Expenses</Text>
-            <TouchableOpacity style={styles.addExpenseButton}>
-              <Plus size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.financeAmount}>₹{hardcodedData.current_month_expenses.toLocaleString()}</Text>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, styles.expenseFill, { width: '75%' }]} />
-          </View>
-          <View style={styles.expenseComparisonContainer}>
-            <Text style={styles.expenseComparisonText}>
-              {hardcodedData.expense_percentage < 0 ? (
-                <Text style={styles.expenseDecrease}>{hardcodedData.expense_percentage}%</Text>
-              ) : (
-                <Text style={styles.expenseIncrease}>+{hardcodedData.expense_percentage}%</Text>
-              )} vs {getPreviousMonth()}
-            </Text>
-          </View>
-        </View>
-      </View>
-      
-      <View style={styles.transactionsHeaderContainer}>
-        <Text style={styles.sectionTitle}>
-          Recent Transactions
-        </Text>
-        <TouchableOpacity style={styles.viewAllButton}>
-          <Text style={styles.viewAllText}>View All</Text>
-        </TouchableOpacity>
-      </View>
-      
-      {dashboardData.today_transactions.transactions && 
-       dashboardData.today_transactions.transactions.length > 0 ? (
-        dashboardData.today_transactions.transactions.map((transaction, index) => (
-          <Surface key={index} style={styles.transactionCard}>
-            <View style={styles.transactionTop}>
-              <View style={styles.transactionNameContainer}>
-                <Text style={styles.transactionName}>
-                  {transaction.customer_name}
-                </Text>
-                <View style={styles.paymentTagContainer}>
-                  <Text style={styles.paymentTag}>
-                    {transaction.payment_mode}
-                  </Text>
-                </View>
+        <View style={styles.statsCardContainer}>
+          <Surface style={styles.statsCard}>
+            <View style={styles.statItem}>
+              <View style={[styles.iconBadge, styles.dueBadge]}>
+                <Repeat size={24} color="#121212" />
               </View>
-              <Text style={styles.transactionAmount}>
-                ₹{transaction.amount}
-              </Text>
+              <View style={styles.statContent}>
+                <Text style={styles.statNumber}>{dashboardData.inactive_members}</Text>
+                <Text style={styles.statText}>Due</Text>
+              </View>
             </View>
             
-            <View style={styles.transactionBottom}>
-              <View style={styles.transactionInfo}>
-                <Text style={styles.transactionLabel}>Plan:</Text>
-                <Text style={styles.transactionValue}>{transaction.workout_type}</Text>
+            <Divider style={styles.statDivider} />
+            
+            <View style={styles.statItem}>
+              <View style={[styles.iconBadge, styles.expiringBadge]}>
+                <Clock size={24} color="#121212" />
               </View>
-              
-              <View style={styles.transactionInfo}>
-                <Text style={styles.transactionLabel}>Gym ID:</Text>
-                <Text style={styles.transactionValue}>{transaction.customer_gym_id}</Text>
+              <View style={styles.statContent}>
+                <Text style={styles.statNumber}>{dashboardData.expiring_memberships}</Text>
+                <Text style={styles.statText}>Expiring</Text>
               </View>
-              
-              <View style={styles.transactionInfo}>
-                <Text style={styles.transactionLabel}>Date:</Text>
-                <Text style={styles.transactionValue}>{formatDate(transaction.bill_date)}</Text>
+            </View>
+            
+            <Divider style={styles.statDivider} />
+            
+            <View style={styles.statItem}>
+              <View style={[styles.iconBadge, styles.activeBadge]}>
+                <Users size={24} color="#121212" />
+              </View>
+              <View style={styles.statContent}>
+                <Text style={styles.statNumber}>{dashboardData.active_members}</Text>
+                <Text style={styles.statText}>Active</Text>
               </View>
             </View>
           </Surface>
-        ))
-      ) : (
-        <View style={styles.noTransactionsContainer}>
-          <Text style={styles.noTransactionsText}>No transactions today</Text>
         </View>
-      )}
+        
+        <View style={styles.actionButtonsContainer}>
+          <TouchableOpacity style={styles.actionButton}>
+            <UserPlus size={22} color="#FFFFFF" />
+            <Text style={styles.actionButtonText}>Add Member</Text>
+          </TouchableOpacity>
+          
+          {/* Modified search button to open the popup */}
+          <TouchableOpacity 
+            style={styles.actionButton} 
+            onPress={() => setShowSearchPopup(true)}
+          >
+            <Search size={22} color="#FFFFFF" />
+            <Text style={styles.actionButtonText}>Search</Text>
+          </TouchableOpacity>
+        </View>
+        
+        <View style={styles.financeContainer}>
+          <View style={styles.financeCard}>
+            <View style={styles.financeHeader}>
+              <Text style={styles.financeTitle}>{getCurrentMonth()} Revenue</Text>
+              <TrendingUp size={18} color="#8BDB81" />
+            </View>
+            <Text style={styles.financeAmount}>₹{hardcodedData.monthly_revenue.toLocaleString()}</Text>
+            <View style={styles.progressBar}>
+              <View style={[styles.progressFill, styles.incomeFill]} />
+            </View>
+            <Text style={styles.transactionCount}>
+              {dashboardData.today_transactions.count} transactions this month
+            </Text>
+          </View>
+          
+          <View style={styles.financeCard}>
+            <View style={styles.financeHeader}>
+              <Text style={styles.financeTitle}>Expenses</Text>
+              <TouchableOpacity style={styles.addExpenseButton}>
+                <Plus size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.financeAmount}>₹{hardcodedData.current_month_expenses.toLocaleString()}</Text>
+            <View style={styles.progressBar}>
+              <View style={[styles.progressFill, styles.expenseFill, { width: '75%' }]} />
+            </View>
+            <View style={styles.expenseComparisonContainer}>
+              <Text style={styles.expenseComparisonText}>
+                {hardcodedData.expense_percentage < 0 ? (
+                  <Text style={styles.expenseDecrease}>{hardcodedData.expense_percentage}%</Text>
+                ) : (
+                  <Text style={styles.expenseIncrease}>+{hardcodedData.expense_percentage}%</Text>
+                )} vs {getPreviousMonth()}
+              </Text>
+            </View>
+          </View>
+        </View>
+        
+        <View style={styles.transactionsHeaderContainer}>
+          <Text style={styles.sectionTitle}>
+            Recent Transactions
+          </Text>
+          <TouchableOpacity style={styles.viewAllButton}>
+            <Text style={styles.viewAllText}>View All</Text>
+          </TouchableOpacity>
+        </View>
+        
+        {dashboardData.today_transactions.transactions && 
+         dashboardData.today_transactions.transactions.length > 0 ? (
+          dashboardData.today_transactions.transactions.map((transaction, index) => (
+            <Surface key={index} style={styles.transactionCard}>
+              <View style={styles.transactionTop}>
+                <View style={styles.transactionNameContainer}>
+                  <Text style={styles.transactionName}>
+                    {transaction.customer_name}
+                  </Text>
+                  <View style={styles.paymentTagContainer}>
+                    <Text style={styles.paymentTag}>
+                      {transaction.payment_mode}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.transactionAmount}>
+                  ₹{transaction.amount}
+                </Text>
+              </View>
+              
+              <View style={styles.transactionBottom}>
+                <View style={styles.transactionInfo}>
+                  <Text style={styles.transactionLabel}>Plan:</Text>
+                  <Text style={styles.transactionValue}>{transaction.workout_type}</Text>
+                </View>
+                
+                <View style={styles.transactionInfo}>
+                  <Text style={styles.transactionLabel}>Gym ID:</Text>
+                  <Text style={styles.transactionValue}>{transaction.customer_gym_id}</Text>
+                </View>
+                
+                <View style={styles.transactionInfo}>
+                  <Text style={styles.transactionLabel}>Date:</Text>
+                  <Text style={styles.transactionValue}>{formatDate(transaction.bill_date)}</Text>
+                </View>
+              </View>
+            </Surface>
+          ))
+        ) : (
+          <View style={styles.noTransactionsContainer}>
+            <Text style={styles.noTransactionsText}>No transactions today</Text>
+          </View>
+        )}
+        
+        <View style={styles.spacer} />
+      </ScrollView>
       
-      <View style={styles.spacer} />
-    </ScrollView>
+      {/* Add the SearchPopup component */}
+      <SearchPopup 
+        visible={showSearchPopup} 
+        onClose={() => setShowSearchPopup(false)} 
+      />
+    </View>
   );
 }
 
+// Keep the existing styles...
 const styles = StyleSheet.create({
   container: {
     flex: 1,

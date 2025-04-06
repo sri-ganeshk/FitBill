@@ -233,6 +233,7 @@ export default function Login() {
                   <Fontisto name="phone" size={20} color={phoneIsFocused ? COLORS.accent : COLORS.textSecondary} />
                 </View>
                 <TextInput
+                className='outline-none'
                   ref={phoneInputRef}
                   value={phoneNumber}
                   onChangeText={handlePhoneChange}
@@ -287,6 +288,7 @@ export default function Login() {
                   />
                 </View>
                 <TextInput
+                className='outline-none'
                   ref={passwordInputRef}
                   secureTextEntry={!showPassword}
                   value={password}
