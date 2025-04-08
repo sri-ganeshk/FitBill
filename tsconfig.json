@@ -12,5 +12,5 @@
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
     "nativewind-env.d.ts"
-, "app/(protected)/dashboard.jsx", "app/(protected)/settings.jsx", "app/login.jsx", "app/(protected)/_layout.jsx"  ]
+, "app/(protected)/dashboard.jsx", "app/(protected)/settings.jsx", "app/login.jsx", "app/(protected)/_layout.jsx", "components/MembershipCard.jsx"  ]
 }

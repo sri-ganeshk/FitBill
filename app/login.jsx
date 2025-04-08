@@ -327,7 +327,7 @@ export default function Login() {
               <View className="grow"></View>
               {/* Forgot Password */}
               <Pressable
-                // onPress={() => router.push('/forgot-password')}
+                 onPress={() => router.push('/forgot-password')}
                 className="mb-4"
               >
                 <Text style={{ color: COLORS.accent }} className="text-center text-sm">
@@ -357,7 +357,7 @@ export default function Login() {
                 Don't have an account?
               </Text>
               <Pressable
-                // onPress={() => router.push('/register')}
+                onPress={() => router.push('/signup')}
               >
                 <Text style={{ color: COLORS.accent }} className="text-sm ml-2">Signup</Text>
               </Pressable>

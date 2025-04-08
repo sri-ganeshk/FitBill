@@ -72,7 +72,7 @@ export default function MemberCard({
                   borderColor: buttonBorderColor || buttonColor
                 }
               ]}
-              onPress={() => router.push(`/add-membership`)}
+              onPress={()=>{handlePress(member.gym_id)}}
             >
               <Ionicons name="refresh-circle" size={15} color="#121212" />
               <Text style={styles.renewButtonText}>Renew</Text>

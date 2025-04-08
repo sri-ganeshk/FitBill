@@ -292,6 +292,14 @@ export default function ProfileScreen() {
               <Text style={styles.viewMoreText}>View Revenue Details</Text>
             </TouchableOpacity>
           </View>
+          <View style={styles.card}>
+            <TouchableOpacity 
+              style={styles.viewMoreButton}
+              onPress={() => router.push('../ExpenseScreen')}
+            >
+              <Text style={styles.viewMoreText}>View Expense Details</Text>
+            </TouchableOpacity>
+          </View>
 
           {/* Utilities Section with only help desk, contact, and logout */}
           <View style={styles.section}>
